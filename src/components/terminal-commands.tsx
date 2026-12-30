@@ -77,7 +77,8 @@ export function CommandBlock({ label, command }: { label: string; command: strin
           </span>
         </Button>
       </div>
-      <pre className="whitespace-pre-wrap rounded-lg bg-terminal px-3.5 py-3 font-mono text-xs leading-5 text-terminal-foreground [overflow-wrap:anywhere]">
+      <pre className="whitespace-pre-wrap rounded-md border bg-terminal px-3.5 py-3 font-mono text-xs leading-5 text-terminal-foreground [overflow-wrap:anywhere]">
+        <span className="select-none text-muted-foreground" aria-hidden="true">$ </span>
         <code>{command}</code>
       </pre>
     </div>

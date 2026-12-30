@@ -1,14 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ChevronDown, Info, Search, SearchX, SlidersHorizontal } from "lucide-react";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { ChevronDown, Info, SearchX } from "lucide-react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 
+import { OptionGuide, SelectedOptions, type GuideFilter } from "@/components/option-guide";
 import { ProviderLogo } from "@/components/provider-logo";
 import { CommandBlock, ModelCommands, OsPicker } from "@/components/terminal-commands";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -36,7 +36,7 @@ import {
 import { filterModels } from "@/lib/model-filters";
 import {
   accessLabels,
-  accessTypes,
+  freeAccessTypes,
   limitsCheckedOn,
   providerModels,
   providers,
@@ -48,11 +48,10 @@ import {
 import { cn } from "@/lib/utils";
 
 const modelSearchSchema = z.object({
-  q: z.string().optional().default(""),
   provider: z.string().optional().default("all"),
   access: z.string().optional().default("all"),
   useCase: z.string().optional().default("all"),
-  freeOnly: z.boolean().optional().default(false),
+  freeOnly: z.boolean().optional().default(true),
   os: z.string().optional(),
 });
 
@@ -79,8 +78,7 @@ export const Route = createFileRoute("/")({
 });
 
 const accessBadgeStyles: Record<AccessType, string> = {
-  "free-api": "border-free-api-border bg-free-api text-free-api-foreground",
-  "free-app": "border-free-app-border bg-free-app text-free-app-foreground",
+  online: "border-free-online-border bg-free-online text-free-online-foreground",
   local: "border-local-free-border bg-local-free text-local-free-foreground",
   paid: "border-paid-only-border bg-paid-only text-paid-only-foreground",
 };
@@ -162,6 +160,7 @@ function Index() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const [detectedOs, setDetectedOs] = useState<OperatingSystem>("macos");
+  const filtersHeading = useRef<HTMLHeadingElement>(null);
   const [openModelId, setOpenModelId] = useState<string | null>(null);
 
   useEffect(() => setDetectedOs(detectOperatingSystem(navigator.userAgent)), []);
@@ -172,22 +171,23 @@ function Index() {
   const filteredModels = useMemo(
     () =>
       filterModels(providerModels, {
-        query: search.q,
         provider: search.provider,
         access: search.access,
         useCase: search.useCase,
         freeOnly: search.freeOnly,
       }),
-    [search.q, search.provider, search.access, search.useCase, search.freeOnly],
+    [search.provider, search.access, search.useCase, search.freeOnly],
   );
 
-  const freeModelCount = providerModels.filter((model) => model.access !== "paid").length;
+  const freeProviders = providers.filter((provider) =>
+    providerModels.some((model) => model.provider === provider && model.access !== "paid"),
+  );
+  const visibleProviders = search.freeOnly ? freeProviders : providers;
   const hasActiveFilters =
-    search.q !== "" ||
     search.provider !== "all" ||
     search.access !== "all" ||
     search.useCase !== "all" ||
-    search.freeOnly;
+    !search.freeOnly;
 
   const updateFilters = (updates: Partial<typeof search>) => {
     void navigate({
@@ -202,15 +202,34 @@ function Index() {
     void navigate({
       to: ".",
       replace: true,
+      resetScroll: false,
       search: (previous) => ({
         ...previous,
-        q: "",
         provider: "all",
         access: "all",
         useCase: "all",
-        freeOnly: false,
+        freeOnly: true,
       }),
     });
+  };
+
+  const changeFreeOnly = (freeOnly: boolean) => {
+    // A provider with only paid models leaves the list, so it can't stay selected.
+    const providerHidden = freeOnly && !freeProviders.includes(search.provider);
+    updateFilters({ freeOnly, ...(providerHidden && { provider: "all" }) });
+  };
+
+  /** Shows exactly the models behind one option of the guide. */
+  const showOption = (filter: GuideFilter, value: string) => {
+    updateFilters({
+      provider: "all",
+      access: "all",
+      useCase: "all",
+      freeOnly: filter !== "provider" || freeProviders.includes(value),
+      [filter]: value,
+    });
+    filtersHeading.current?.focus({ preventScroll: true });
+    filtersHeading.current?.scrollIntoView();
   };
 
   const changeOs = (nextOs: OperatingSystem) => {
@@ -224,75 +243,50 @@ function Index() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b border-border/80">
-        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-10">
-          <div className="flex items-center gap-2.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-primary" aria-hidden="true" />
-            <span className="text-sm font-bold tracking-tight sm:text-base">Free LLM Finder</span>
-          </div>
-          <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground sm:text-xs">
-            {providers.length} providers · {providerModels.length} models
-          </p>
+      <header className="border-b">
+        <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
+          <span className="text-sm font-bold text-primary sm:text-base">Free LLM Finder</span>
+          <nav aria-label="Page sections" className="flex gap-4 text-xs text-muted-foreground sm:gap-6 sm:text-sm">
+            <a href="#models" className="hover:text-primary">Models</a>
+            <a href="#guide" className="hover:text-primary">What it all means</a>
+          </nav>
         </div>
       </header>
 
-      <section className="border-b border-border/80 bg-dot-grid">
-        <div className="mx-auto grid max-w-[1440px] gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:px-10">
-          <div>
-            <p className="mb-5 font-mono text-xs font-medium uppercase tracking-[0.16em] text-primary">
-              A practical model directory
-            </p>
-            <h1 className="max-w-3xl text-balance text-4xl font-semibold leading-[1.05] tracking-[-0.045em] sm:text-5xl lg:text-6xl">
-              Find a free model for your next idea.
-            </h1>
-            <p className="mt-5 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
-              Compare limits and strengths, then use any model straight from your terminal with one line.
-            </p>
-          </div>
+      <section aria-labelledby="page-title" className="border-b bg-scanlines">
+        <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 sm:py-14 lg:px-10">
+          <h1 id="page-title" className="max-w-4xl text-balance text-3xl font-bold leading-tight tracking-tight text-primary sm:text-5xl">
+            Free AI, straight from your terminal
+            <span className="ml-2 inline-block h-[0.8em] w-[0.5em] animate-cursor bg-primary align-baseline motion-reduce:animate-none" aria-hidden="true" />
+          </h1>
+          <p className="mt-4 max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
+            Pick a model, copy one line, paste it. Use it online or keep it on your own computer.
+          </p>
 
-          <div className="grid grid-cols-3 gap-px overflow-hidden rounded-xl border bg-border lg:min-w-[390px]">
-            <div className="bg-card px-4 py-5 sm:px-5">
-              <p className="text-2xl font-semibold tracking-tight">{providerModels.length}</p>
-              <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Models</p>
+          <div role="group" aria-labelledby="terminal-heading" className="mt-8 overflow-hidden rounded-lg border border-input bg-card">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted px-4 py-3 sm:px-4">
+              <h2 id="terminal-heading" className="text-sm font-semibold">
+                Try it now in {os === "windows" ? "PowerShell" : "Terminal"}
+              </h2>
+              <OsPicker os={os} onOsChange={changeOs} />
             </div>
-            <div className="bg-card px-4 py-5 sm:px-5">
-              <p className="text-2xl font-semibold tracking-tight">{freeModelCount}</p>
-              <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Free options</p>
-            </div>
-            <div className="bg-card px-4 py-5 sm:px-5">
-              <p className="text-2xl font-semibold tracking-tight">{providers.length}</p>
-              <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Providers</p>
+            <div className="grid gap-5 p-4 sm:p-5 lg:grid-cols-3">
+              {keylessApi && (
+                <CommandBlock label="Free online: ask now, no key" command={apiCommand(keylessApi, os)} />
+              )}
+              <CommandBlock label="On your computer: 1. install Ollama" command={ollamaInstallCommand(os)} />
+              <CommandBlock label="2. Chat with a small 2 GB model" command="ollama run llama3.2" />
             </div>
           </div>
         </div>
       </section>
 
-      <main className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
-        <section aria-labelledby="terminal-heading" className="mb-10">
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h2 id="terminal-heading" className="text-xl font-semibold tracking-tight">Start in your terminal</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {os === "windows" ? "Paste these into PowerShell." : "Paste these into Terminal."} Every model below has its own commands too.
-              </p>
-            </div>
-            <OsPicker os={os} onOsChange={changeOs} />
-          </div>
-          <div className="grid gap-5 rounded-xl border bg-card p-4 shadow-xs sm:p-5 lg:grid-cols-3">
-            {keylessApi && (
-              <CommandBlock label="Ask now: no install, no key" command={apiCommand(keylessApi, os)} />
-            )}
-            <CommandBlock label="Install Ollama to run models on your computer" command={ollamaInstallCommand(os)} />
-            <CommandBlock label="Then chat with a small 2 GB model" command="ollama run llama3.2" />
-          </div>
-        </section>
-
-        <section aria-labelledby="filters-heading">
+      <main className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 lg:px-10">
+        <section id="models" aria-labelledby="filters-heading" className="scroll-mt-6">
           <div className="mb-4 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
-              <SlidersHorizontal className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-              <h2 id="filters-heading" className="text-sm font-semibold">Filter the directory</h2>
-            </div>
+            <h2 id="filters-heading" ref={filtersHeading} tabIndex={-1} className="scroll-mt-6 text-xl font-semibold text-primary outline-hidden">
+              Choose your model
+            </h2>
             {hasActiveFilters && (
               <Button variant="ghost" size="sm" onClick={clearFilters} className="h-8 px-2 text-xs">
                 Clear filters
@@ -300,36 +294,18 @@ function Index() {
             )}
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
-            <div className="space-y-2 sm:col-span-2 lg:col-span-4">
-              <Label htmlFor="model-search" className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                Search
-              </Label>
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                <Input
-                  id="model-search"
-                  type="search"
-                  value={search.q}
-                  onChange={(event) => updateFilters({ q: event.target.value })}
-                  placeholder="Search models, providers, notes…"
-                  autoComplete="off"
-                  className="h-11 rounded-lg bg-card pl-10 shadow-xs"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2 lg:col-span-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="space-y-2">
               <Label htmlFor="provider-filter" className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
                 Provider
               </Label>
               <Select value={search.provider} onValueChange={(provider) => updateFilters({ provider })}>
-                <SelectTrigger id="provider-filter" className="h-11 w-full rounded-lg bg-card shadow-xs">
+                <SelectTrigger id="provider-filter" className="h-11 w-full rounded-lg bg-card">
                   <SelectValue placeholder="All providers" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All providers</SelectItem>
-                  {providers.map((provider) => (
+                  {visibleProviders.map((provider) => (
                     <SelectItem key={provider} value={provider}>
                       <span className="flex items-center gap-2">
                         <ProviderLogo provider={provider} className="size-5 rounded-sm" />
@@ -341,29 +317,29 @@ function Index() {
               </Select>
             </div>
 
-            <div className="space-y-2 lg:col-span-2">
+            <div className="space-y-2">
               <Label htmlFor="access-filter" className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                Free type
+                Access types
               </Label>
               <Select value={search.access} onValueChange={(access) => updateFilters({ access })}>
-                <SelectTrigger id="access-filter" className="h-11 w-full rounded-lg bg-card shadow-xs">
+                <SelectTrigger id="access-filter" className="h-11 w-full rounded-lg bg-card">
                   <SelectValue placeholder="All access types" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All access types</SelectItem>
-                  {accessTypes.map((access) => (
+                  {freeAccessTypes.map((access) => (
                     <SelectItem key={access} value={access}>{accessLabels[access]}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
 
-            <div className="space-y-2 lg:col-span-2">
+            <div className="space-y-2">
               <Label htmlFor="use-case-filter" className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
                 Best for
               </Label>
               <Select value={search.useCase} onValueChange={(useCase) => updateFilters({ useCase })}>
-                <SelectTrigger id="use-case-filter" className="h-11 w-full rounded-lg bg-card shadow-xs">
+                <SelectTrigger id="use-case-filter" className="h-11 w-full rounded-lg bg-card">
                   <SelectValue placeholder="All use cases" />
                 </SelectTrigger>
                 <SelectContent>
@@ -375,53 +351,51 @@ function Index() {
               </Select>
             </div>
 
-            <div className="space-y-2 sm:col-span-2 lg:col-span-2">
+            <div className="space-y-2">
               <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                Availability
+                Price
               </span>
-              <div className="flex h-11 items-center justify-between rounded-lg border bg-card px-3.5 shadow-xs">
+              <div className="flex h-11 items-center justify-between rounded-lg border bg-card px-3.5">
                 <Label htmlFor="free-only" className="cursor-pointer text-sm font-medium">Free only</Label>
                 <Switch
                   id="free-only"
                   checked={search.freeOnly}
-                  onCheckedChange={(freeOnly) => updateFilters({ freeOnly })}
+                  onCheckedChange={changeFreeOnly}
                 />
               </div>
             </div>
           </div>
+          <SelectedOptions provider={search.provider} access={search.access} useCase={search.useCase} />
         </section>
 
         <section aria-labelledby="directory-heading" className="mt-8">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Compare your options</p>
-              <h2 id="directory-heading" className="mt-1 text-xl font-semibold tracking-tight">Model directory</h2>
-            </div>
+            <h2 id="directory-heading" className="text-base font-semibold">Matching models</h2>
             <p className="text-sm text-muted-foreground" aria-live="polite">
               Showing <span className="font-semibold text-foreground">{filteredModels.length}</span> of {providerModels.length} models
             </p>
           </div>
 
           {filteredModels.length === 0 ? (
-            <div className="rounded-xl border border-dashed bg-card px-6 py-16 text-center">
+            <div className="rounded-lg border border-dashed bg-card px-6 py-16 text-center">
               <SearchX className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden="true" />
               <h3 className="mt-4 text-base font-semibold">No models match these filters</h3>
-              <p className="mt-2 text-sm text-muted-foreground">Try a broader search or clear your filters to see the full directory.</p>
+              <p className="mt-2 text-sm text-muted-foreground">Set one of the choices back to "All", or clear them to start again.</p>
               <Button variant="outline" className="mt-5" onClick={clearFilters}>Clear all filters</Button>
             </div>
           ) : (
             <>
-              <div className="hidden overflow-hidden rounded-xl border bg-card shadow-xs xl:block">
+              <div className="hidden overflow-hidden rounded-lg border bg-card xl:block">
                 <Table>
                   <TableHeader className="bg-muted/60">
                     <TableRow className="hover:bg-transparent">
-                      <TableHead className="h-12 px-5 font-mono text-[11px] uppercase tracking-wider">Provider</TableHead>
-                      <TableHead className="h-12 px-5 font-mono text-[11px] uppercase tracking-wider">Model</TableHead>
-                      <TableHead className="h-12 px-5 font-mono text-[11px] uppercase tracking-wider">Free access</TableHead>
-                      <TableHead className="h-12 px-5 font-mono text-[11px] uppercase tracking-wider">Limits</TableHead>
-                      <TableHead className="h-12 px-5 font-mono text-[11px] uppercase tracking-wider">Best for</TableHead>
-                      <TableHead className="h-12 px-5 font-mono text-[11px] uppercase tracking-wider">Notes</TableHead>
-                      <TableHead className="h-12 px-5 font-mono text-[11px] uppercase tracking-wider">Terminal</TableHead>
+                      <TableHead className="h-12 px-4 font-mono text-[11px] uppercase tracking-wider">Provider</TableHead>
+                      <TableHead className="h-12 px-4 font-mono text-[11px] uppercase tracking-wider">Model</TableHead>
+                      <TableHead className="h-12 px-4 font-mono text-[11px] uppercase tracking-wider">Access type</TableHead>
+                      <TableHead className="h-12 px-4 font-mono text-[11px] uppercase tracking-wider">Limits</TableHead>
+                      <TableHead className="h-12 px-4 font-mono text-[11px] uppercase tracking-wider">Best for</TableHead>
+                      <TableHead className="h-12 px-4 font-mono text-[11px] uppercase tracking-wider">Notes</TableHead>
+                      <TableHead className="h-12 px-4 font-mono text-[11px] uppercase tracking-wider">Terminal</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -432,21 +406,21 @@ function Index() {
                       return (
                         <Fragment key={model.id}>
                           <TableRow className={cn("align-top", open && "border-b-0")}>
-                            <TableCell className="w-[15%] px-5 py-5 align-top font-semibold">
+                            <TableCell className="w-[14%] px-4 py-5 align-top font-semibold">
                               <div className="flex items-center gap-3">
                                 <ProviderLogo provider={model.provider} />
                                 {model.provider}
                               </div>
                             </TableCell>
-                            <TableCell className="w-[17%] space-y-2 px-5 py-5 align-top font-medium">
+                            <TableCell className="w-[15%] space-y-2 px-4 py-5 align-top font-medium">
                               <p>{model.model}</p>
                               <RunBadges model={model} />
                             </TableCell>
-                            <TableCell className="px-5 py-5 align-top"><AccessBadge access={model.access} /></TableCell>
-                            <TableCell className="w-[16%] px-5 py-5 align-top text-sm leading-6 text-muted-foreground">{model.limits}</TableCell>
-                            <TableCell className="w-[13%] px-5 py-5 align-top"><UseCaseList model={model} /></TableCell>
-                            <TableCell className="px-5 py-5 align-top text-sm leading-6 text-muted-foreground">{model.notes}</TableCell>
-                            <TableCell className="px-5 py-5 align-top">
+                            <TableCell className="px-4 py-5 align-top"><AccessBadge access={model.access} /></TableCell>
+                            <TableCell className="w-[15%] px-4 py-5 align-top text-xs leading-6 text-muted-foreground">{model.limits}</TableCell>
+                            <TableCell className="w-[10%] px-4 py-5 align-top"><UseCaseList model={model} /></TableCell>
+                            <TableCell className="w-[24%] px-4 py-5 align-top text-xs leading-6 text-muted-foreground">{model.notes}</TableCell>
+                            <TableCell className="px-4 py-5 align-top">
                               <CommandsButton model={model} open={open} controls={panelId} onToggle={() => toggleModel(model.id)} />
                             </TableCell>
                           </TableRow>
@@ -464,9 +438,9 @@ function Index() {
                 </Table>
               </div>
 
-              <div className="space-y-3 xl:hidden">
+              <div className="grid gap-3 md:grid-cols-2 xl:hidden">
                 {filteredModels.map((model) => (
-                  <Card key={model.id} className="rounded-xl shadow-xs">
+                  <Card key={model.id} className={cn("min-w-0 rounded-lg shadow-none", openModelId === model.id && "md:col-span-2")}>
                     <CardHeader className="space-y-3 p-5 pb-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2.5">
@@ -480,15 +454,15 @@ function Index() {
                     </CardHeader>
                     <CardContent className="space-y-4 p-5 pt-2">
                       <div>
-                        <p className="mb-1.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Limits</p>
+                        <p className="mb-1.5 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Limits</p>
                         <p className="text-sm leading-6">{model.limits}</p>
                       </div>
                       <div>
-                        <p className="mb-1.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Best for</p>
+                        <p className="mb-1.5 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Best for</p>
                         <UseCaseList model={model} />
                       </div>
                       <div>
-                        <p className="mb-1.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Notes</p>
+                        <p className="mb-1.5 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Notes</p>
                         <p className="text-sm leading-6 text-muted-foreground">{model.notes}</p>
                       </div>
                       <CommandsButton
@@ -510,7 +484,9 @@ function Index() {
           )}
         </section>
 
-        <aside className="mt-8 flex items-start gap-3 rounded-xl border bg-muted/45 p-4" aria-label="Free tier disclaimer">
+        <OptionGuide onShow={showOption} />
+
+        <aside className="mt-12 flex items-start gap-3 rounded-lg border bg-muted/45 p-4" aria-label="Free tier disclaimer">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <p className="text-sm leading-6 text-muted-foreground">
             <span className="font-semibold text-foreground">Free tiers change often.</span> Limits here were checked on {limitsCheckedOn}. Confirm current limits, pricing, and availability with each provider before using a model in production.

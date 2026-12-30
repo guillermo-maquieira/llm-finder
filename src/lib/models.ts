@@ -1,13 +1,15 @@
 // Edit this file to add models, update limits, or change access types.
-// Keep the access and bestFor values aligned with the unions below so filters keep working.
+// Keep the access and bestFor values aligned with the lists below so filters keep working.
 //
 // Terminal commands are generated from these optional fields:
 //   ollama  the model runs on your computer with Ollama
 //   api     the model answers over the internet (leave out keyEnv when no key is needed)
 //   cli     the provider has its own terminal app
 
-export const accessTypes = ["free-api", "free-app", "local", "paid"] as const;
-export type AccessType = (typeof accessTypes)[number];
+/** The two choices in the "Access types" filter. */
+export const freeAccessTypes = ["online", "local"] as const;
+/** "paid" is not a filter choice: the "Free only" switch shows or hides it. */
+export type AccessType = (typeof freeAccessTypes)[number] | "paid";
 
 export const useCases = ["chat", "coding", "long-context", "speed"] as const;
 export type UseCase = (typeof useCases)[number];
@@ -51,10 +53,17 @@ export interface ModelEntry {
 }
 
 export const accessLabels: Record<AccessType, string> = {
-  "free-api": "Free API",
-  "free-app": "Free app only",
-  local: "Local / free",
-  paid: "Paid only",
+  online: "Free online",
+  local: "Free on your computer",
+  paid: "Paid",
+};
+
+export const accessDescriptions: Record<AccessType, string> = {
+  online:
+    "The model runs on the provider's servers and you send it questions from your terminal, through an API or the provider's own terminal app. Works on any computer, but needs internet and has usage limits. Some need a free key; others need nothing.",
+  local:
+    "You download the model once with a tool such as Ollama and it runs on your own machine. No key, no usage limits, works offline, and your questions stay with you. Speed depends on your computer.",
+  paid: "The provider charges for use, so you need credit or a payment method first.",
 };
 
 export const useCaseLabels: Record<UseCase, string> = {
@@ -64,6 +73,42 @@ export const useCaseLabels: Record<UseCase, string> = {
   speed: "Speed",
 };
 
+export const useCaseDescriptions: Record<UseCase, string> = {
+  chat: "Everyday questions, writing, translating and brainstorming. Start here if you are not sure.",
+  coding: "Writing, explaining and fixing code, scripts and terminal commands.",
+  "long-context": "Reading a lot at once, such as long documents, full transcripts or many code files.",
+  speed: "Quick answers. Good for short questions and for scripts that ask many times.",
+};
+
+/** One line per provider, shown in the "Providers" guide. Every provider below needs one. */
+export const providerDescriptions: Record<string, string> = {
+  "Google AI Studio": "Google's Gemini models through a free key. Handles very long texts.",
+  OpenRouter: "One key for models from many companies, including a changing set of free ones.",
+  Groq: "Runs open models on its own chips, built for very fast answers. Not the same as Grok, which is made by xAI.",
+  "Cloudflare Workers AI": "Open models on Cloudflare's network, with a free allowance every day.",
+  Cohere: "Maker of the Command models. Its free trial key is for testing only.",
+  NVIDIA: "The chip maker also hosts open models that you can try free with a key.",
+  "Z.ai": "The company behind the GLM models. One of its smaller models is free.",
+  OVHcloud: "European cloud company. You can use its open models without a key or an account.",
+  "Kilo Gateway": "Sends your question to a free model it picks for you. No key or account.",
+  Pollinations: "The quickest way to try AI from a terminal: one very short command, no key or account.",
+  OpenCode: "A coding assistant that lives in your terminal and includes some free models.",
+  Mistral: "French AI company. Its terminal app and downloadable models are free; its API is paid.",
+  Ollama: "The simplest way to download open models and run them on your own computer.",
+  "LM Studio": "Another way to run models on your computer, with a desktop app and terminal commands.",
+  Google: "Maker of Gemma, a family of open models you can download and keep.",
+  Meta: "Maker of Llama, open models with versions small enough for most computers.",
+  Qwen: "Alibaba's family of open models, including small ones that can code and read images.",
+  OpenAI: "The company behind ChatGPT. GPT-OSS is free to run yourself; its other models here are paid.",
+  DeepSeek: "Maker of models that show their reasoning. Free to run yourself; its API is paid.",
+  Microsoft: "Maker of Phi, small models designed for modest computers.",
+  IBM: "Maker of Granite, small open models that run on your computer.",
+  "Hugging Face": "A huge library of community models. Free to download; its hosted service is paid.",
+  Cerebras: "Very fast hosting on its own large chips. Paid after a short trial.",
+  Anthropic: "The company behind Claude. Using it through the API is paid.",
+  xAI: "The company behind Grok. Using it through the API is paid. Not the same as Groq.",
+};
+
 export const limitsCheckedOn = "30 December 2026";
 
 export const providerModels: ModelEntry[] = [
@@ -71,7 +116,7 @@ export const providerModels: ModelEntry[] = [
     id: "google-gemini-hydrogen",
     provider: "Google AI Studio",
     model: "Gemini 4 Hydrogen",
-    access: "free-api",
+    access: "online",
     limits: "Free tier; your exact quota is shown in AI Studio",
     bestFor: ["chat", "coding", "long-context"],
     notes: "1M-token context. Free-tier content may be used to improve Google products.",
@@ -91,7 +136,7 @@ export const providerModels: ModelEntry[] = [
     id: "google-gemini-helium",
     provider: "Google AI Studio",
     model: "Gemini Helium",
-    access: "free-api",
+    access: "online",
     limits: "Free tier; your exact quota is shown in AI Studio",
     bestFor: ["chat", "coding", "long-context"],
     notes: "Strong everyday model with adjustable thinking. Free-tier content may be used to improve Google products.",
@@ -111,7 +156,7 @@ export const providerModels: ModelEntry[] = [
     id: "google-gemini-flash-lite",
     provider: "Google AI Studio",
     model: "Gemini 3.5 Flash-Lite",
-    access: "free-api",
+    access: "online",
     limits: "Free tier; your exact quota is shown in AI Studio",
     bestFor: ["chat", "long-context", "speed"],
     notes: "Google's fastest general model, suited to summaries and translation.",
@@ -131,7 +176,7 @@ export const providerModels: ModelEntry[] = [
     id: "openrouter-free-router",
     provider: "OpenRouter",
     model: "Free models router",
-    access: "free-api",
+    access: "online",
     limits: "20 requests/min, 50/day (1,000/day after buying $10 credit)",
     bestFor: ["chat", "coding"],
     notes: "Picks an available free model for you, so the command keeps working as the list changes.",
@@ -146,7 +191,7 @@ export const providerModels: ModelEntry[] = [
     id: "openrouter-gemma",
     provider: "OpenRouter",
     model: "Gemma 4 31B (free)",
-    access: "free-api",
+    access: "online",
     limits: "20 requests/min, 50/day (1,000/day after buying $10 credit)",
     bestFor: ["chat", "long-context"],
     notes: "Open Google model with a 262K-token context.",
@@ -165,7 +210,7 @@ export const providerModels: ModelEntry[] = [
     id: "openrouter-glm",
     provider: "OpenRouter",
     model: "GLM-5.3 (free)",
-    access: "free-api",
+    access: "online",
     limits: "20 requests/min, 50/day (1,000/day after buying $10 credit)",
     bestFor: ["chat", "coding", "long-context"],
     notes: "1M-token context. Free listings can be withdrawn at any time.",
@@ -180,7 +225,7 @@ export const providerModels: ModelEntry[] = [
     id: "groq-gpt-oss-120b",
     provider: "Groq",
     model: "GPT-OSS 120B",
-    access: "free-api",
+    access: "online",
     limits: "10 requests/min, 100/day, 200K tokens/day",
     bestFor: ["chat", "coding", "speed"],
     notes: "Very fast hosting of an open OpenAI model. Running it yourself needs a workstation.",
@@ -199,7 +244,7 @@ export const providerModels: ModelEntry[] = [
     id: "groq-gpt-oss-20b",
     provider: "Groq",
     model: "GPT-OSS 20B",
-    access: "free-api",
+    access: "online",
     limits: "10 requests/min, 100/day, 200K tokens/day",
     bestFor: ["chat", "speed"],
     notes: "The lighter GPT-OSS model, also practical on a good laptop.",
@@ -218,7 +263,7 @@ export const providerModels: ModelEntry[] = [
     id: "groq-qwen",
     provider: "Groq",
     model: "Qwen 3.8 27B",
-    access: "free-api",
+    access: "online",
     limits: "10 requests/min, 100/day, 200K tokens/day",
     bestFor: ["chat", "coding", "speed"],
     notes: "Reads images as well as text.",
@@ -237,7 +282,7 @@ export const providerModels: ModelEntry[] = [
     id: "cloudflare-gpt-oss",
     provider: "Cloudflare Workers AI",
     model: "GPT-OSS 20B",
-    access: "free-api",
+    access: "online",
     limits: "10,000 Neurons/day, shared across models",
     bestFor: ["chat", "speed"],
     notes: "Needs your account ID and an API token. Some newer models require a paid plan.",
@@ -257,7 +302,7 @@ export const providerModels: ModelEntry[] = [
     id: "cloudflare-llama",
     provider: "Cloudflare Workers AI",
     model: "Llama 3.3 70B Fast",
-    access: "free-api",
+    access: "online",
     limits: "10,000 Neurons/day, shared across models",
     bestFor: ["chat", "coding"],
     notes: "Needs your account ID and an API token.",
@@ -277,7 +322,7 @@ export const providerModels: ModelEntry[] = [
     id: "cohere-command-a-plus",
     provider: "Cohere",
     model: "Command A+",
-    access: "free-api",
+    access: "online",
     limits: "20 requests/min, 1,000 calls/month",
     bestFor: ["chat"],
     notes: "Free trial key for evaluation, not for production or commercial use.",
@@ -297,7 +342,7 @@ export const providerModels: ModelEntry[] = [
     id: "cohere-north-mini-code",
     provider: "Cohere",
     model: "North Mini Code",
-    access: "free-api",
+    access: "online",
     limits: "20 requests/min, 1,000 calls/month on a trial key",
     bestFor: ["coding", "speed"],
     notes: "Small coding model from Cohere. Trial keys are for evaluation only.",
@@ -312,7 +357,7 @@ export const providerModels: ModelEntry[] = [
     id: "nvidia-nemotron",
     provider: "NVIDIA",
     model: "Nemotron 3.5 Lightning",
-    access: "free-api",
+    access: "online",
     limits: "Up to 40 requests/min for most models",
     bestFor: ["chat", "long-context", "speed"],
     notes: "Free for prototyping, not production. Open model with a 1M-token context.",
@@ -331,7 +376,7 @@ export const providerModels: ModelEntry[] = [
     id: "nvidia-glm-flash",
     provider: "NVIDIA",
     model: "GLM-5.3-Flash",
-    access: "free-api",
+    access: "online",
     limits: "Up to 40 requests/min for most models",
     bestFor: ["chat", "coding", "long-context"],
     notes: "Hosted by NVIDIA for free prototyping, not production.",
@@ -346,7 +391,7 @@ export const providerModels: ModelEntry[] = [
     id: "zai-glm-flash",
     provider: "Z.ai",
     model: "GLM-4.7-Flash",
-    access: "free-api",
+    access: "online",
     limits: "Free of charge; no token cap published",
     bestFor: ["chat", "coding"],
     notes: "Listed as free for both input and output. Newer GLM models are paid.",
@@ -365,7 +410,7 @@ export const providerModels: ModelEntry[] = [
     id: "ovh-gpt-oss",
     provider: "OVHcloud",
     model: "GPT-OSS 120B",
-    access: "free-api",
+    access: "online",
     limits: "2 requests/min per model without an account",
     bestFor: ["chat", "coding"],
     notes: "No key or sign-up. Hosted in Europe.",
@@ -382,7 +427,7 @@ export const providerModels: ModelEntry[] = [
     id: "ovh-qwen",
     provider: "OVHcloud",
     model: "Qwen 3.8 27B",
-    access: "free-api",
+    access: "online",
     limits: "2 requests/min per model without an account",
     bestFor: ["chat", "coding", "long-context"],
     notes: "No key or sign-up. 262K-token context.",
@@ -399,7 +444,7 @@ export const providerModels: ModelEntry[] = [
     id: "kilo-auto-free",
     provider: "Kilo Gateway",
     model: "Auto Free",
-    access: "free-api",
+    access: "online",
     limits: "200 requests/hour per IP address",
     bestFor: ["chat", "coding", "long-context"],
     notes: "No key or sign-up. Chooses a free model; some may log what you send.",
@@ -412,7 +457,7 @@ export const providerModels: ModelEntry[] = [
     id: "pollinations-text",
     provider: "Pollinations",
     model: "Nemotron 3.5 Lightning",
-    access: "free-api",
+    access: "online",
     limits: "30 replies/day, one every 45 seconds",
     bestFor: ["chat", "speed"],
     notes: "No key or sign-up. The shortest command here, best for quick questions.",
@@ -430,7 +475,7 @@ export const providerModels: ModelEntry[] = [
     id: "opencode-free",
     provider: "OpenCode",
     model: "Big Pickle & other free models",
-    access: "free-app",
+    access: "online",
     limits: "Daily allowance; exact number not published",
     bestFor: ["coding"],
     notes: "Coding assistant for the terminal. No account needed for its free models, which may use your data to improve.",
@@ -475,7 +520,7 @@ export const providerModels: ModelEntry[] = [
     id: "mistral-vibe",
     provider: "Mistral",
     model: "Vibe (formerly Le Chat)",
-    access: "free-app",
+    access: "online",
     limits: "Limited messages and coding sessions; no free API",
     bestFor: ["chat", "coding"],
     notes: "Free app with its own terminal version. A Mistral account is required.",

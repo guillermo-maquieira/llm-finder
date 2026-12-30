@@ -7,7 +7,7 @@ import {
   ollamaSteps,
   operatingSystems,
 } from "@/lib/commands";
-import { providerModels, providers } from "@/lib/models";
+import { providerDescriptions, providerModels, providers } from "@/lib/models";
 import { providerLogos } from "@/lib/provider-logos";
 
 describe("terminal commands", () => {
@@ -51,4 +51,8 @@ describe("terminal commands", () => {
 
 it("has a logo for every company", () => {
   expect(providers.filter((provider) => !providerLogos[provider])).toEqual([]);
+});
+
+it("explains every company", () => {
+  expect(providers.filter((provider) => !providerDescriptions[provider])).toEqual([]);
 });

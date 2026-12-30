@@ -8,7 +8,7 @@ const models: ModelEntry[] = [
     id: "free-coder",
     provider: "Provider A",
     model: "Code Model",
-    access: "free-api",
+    access: "online",
     limits: "Daily limits",
     bestFor: ["coding", "speed"],
     notes: "Fast hosted inference",
@@ -34,7 +34,6 @@ const models: ModelEntry[] = [
 ];
 
 const defaults: ModelFilters = {
-  query: "",
   provider: "all",
   access: "all",
   useCase: "all",
@@ -42,12 +41,11 @@ const defaults: ModelFilters = {
 };
 
 describe("filterModels", () => {
-  it("combines search, provider, access type, and use case", () => {
+  it("combines provider, access type, and use case", () => {
     const result = filterModels(models, {
       ...defaults,
-      query: "fast",
       provider: "Provider A",
-      access: "free-api",
+      access: "online",
       useCase: "coding",
     });
 
