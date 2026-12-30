@@ -44,7 +44,7 @@ describe("terminal commands", () => {
     expect(apiCommand({ ...base, keyEnv: "DEMO_KEY" }, "windows")).toContain('$env:DEMO_KEY="YOUR_KEY"');
   });
 
-  it("starts every no-install example without a key or an extra tool", () => {
+  it("starts every no-setup example without a key or an extra tool", () => {
     for (const starter of noInstallStarters) {
       const model = providerModels.find((entry) => entry.id === starter.modelId);
       const api = model?.api;
@@ -58,7 +58,7 @@ describe("terminal commands", () => {
     }
   });
 
-  it("lists as without installation only models that work through an API", () => {
+  it("lists as no setup only models that work through an API", () => {
     expect(providerModels.filter((model) => model.access === "no-install" && !model.api)).toEqual([]);
   });
 
@@ -69,7 +69,7 @@ describe("terminal commands", () => {
   });
 });
 
-it("suggests a local model for every use case, lined up with the no-install column", () => {
+it("suggests a local model for every use case, lined up with the no-setup column", () => {
   const suggested = installStarters.map((starter) => providerModels.find((model) => model.id === starter.modelId));
   expect(suggested.every((model) => model?.ollama)).toBe(true);
   for (const useCase of useCases) expect(suggested.some((model) => model?.bestFor.includes(useCase)), useCase).toBe(true);

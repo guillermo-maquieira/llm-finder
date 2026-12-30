@@ -54,7 +54,7 @@ export function StartPanel({
       <div className="grid md:grid-cols-2 md:grid-rows-[repeat(8,auto)]">
         <section aria-labelledby="no-install-heading" className={column}>
           <div>
-            <h3 id="no-install-heading" className="text-lg font-semibold text-primary">Without installation</h3>
+            <h3 id="no-install-heading" className="text-lg font-semibold text-primary">No setup</h3>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
               No key, no account. Copy one, paste it, press Enter and type your question. Press Ctrl+C to stop.
             </p>
@@ -76,7 +76,7 @@ export function StartPanel({
 
         <section aria-labelledby="install-heading" className={cn(column, "border-t md:border-l md:border-t-0")}>
           <div>
-            <h3 id="install-heading" className="text-lg font-semibold text-primary">With installation</h3>
+            <h3 id="install-heading" className="text-lg font-semibold text-primary">Install once</h3>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
               Runs on your own computer: private, offline and without usage limits. Install Ollama once, then pick any model.
             </p>

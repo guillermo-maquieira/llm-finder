@@ -53,8 +53,8 @@ export interface ModelEntry {
 }
 
 export const accessLabels: Record<AccessType, string> = {
-  "no-install": "Without installation",
-  install: "With installation",
+  "no-install": "No setup",
+  install: "Install once",
   paid: "Paid",
 };
 
@@ -113,7 +113,7 @@ export const providerDescriptions: Record<string, string> = {
 /**
  * The copy-and-paste examples at the top of the page, one row each.
  * Both lists should have the same length so the two columns line up
- * (the "With installation" column starts with the Ollama row).
+ * (the "Install once" column starts with the Ollama row).
  */
 export const noInstallStarters = [
   { modelId: "kilo-auto-free", company: "Kilo Gateway", hint: "Best first try: picks a free model for you" },
@@ -136,7 +136,7 @@ export const installStarters = [
 export const limitsCheckedOn = "30 December 2026";
 
 export const providerModels: ModelEntry[] = [
-  // No key and no installation: these stay first because they are the easiest to try.
+  // No key and no setup: these stay first because they are the easiest to try.
   {
     id: "kilo-auto-free",
     provider: "Kilo Gateway",

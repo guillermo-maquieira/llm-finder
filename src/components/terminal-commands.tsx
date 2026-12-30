@@ -158,9 +158,9 @@ export function ModelCommands({
         )}
 
         {api && (
-          <section className="min-w-0 space-y-3" aria-label="Without installation">
+          <section className="min-w-0 space-y-3" aria-label="No setup">
             <div>
-              <h4 className="text-sm font-semibold">Without installation</h4>
+              <h4 className="text-sm font-semibold">No setup</h4>
               <p className="mt-1 text-sm text-muted-foreground">
                 {api.keyEnv ? (
                   <>
@@ -202,9 +202,9 @@ export function ModelCommands({
           </section>
         )}
 
-        <section className="min-w-0 space-y-3" aria-label="With installation (Ollama)">
+        <section className="min-w-0 space-y-3" aria-label="Install once (Ollama)">
           <div>
-            <h4 className="text-sm font-semibold">With installation (Ollama)</h4>
+            <h4 className="text-sm font-semibold">Install once (Ollama)</h4>
             <p className="mt-1 text-sm text-muted-foreground">
               {ollama
                 ? ollama.alternativeName
@@ -212,7 +212,7 @@ export function ModelCommands({
                   : `Free and private. ${ollama.size} download; plan for at least that much free memory.`
                 : cli
                   ? "Not needed here. Use the terminal app above."
-                  : `No local Ollama version of ${model.model} is listed here. Use it without installation instead.`}
+                  : `No local Ollama version of ${model.model} is listed here. Use the no-setup option instead.`}
             </p>
           </div>
           {ollama && ollamaSteps(ollama, os).map((step) => <CommandBlock key={step.label} {...step} />)}

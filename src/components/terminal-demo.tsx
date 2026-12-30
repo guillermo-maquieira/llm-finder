@@ -20,7 +20,7 @@ function scenesFor(os: OperatingSystem): { name: string; lines: Line[] }[] {
   const shell = os === "windows" ? "PS>" : "$";
   return [
     {
-      name: "Without installation",
+      name: "No setup",
       lines: [
         {
           kind: "paste",
@@ -38,7 +38,7 @@ function scenesFor(os: OperatingSystem): { name: string; lines: Line[] }[] {
       ],
     },
     {
-      name: "With installation",
+      name: "Install once",
       lines: [
         { kind: "type", prompt: shell, text: 'ollama run llama3.2 "Give me a name for my cat. One short sentence."' },
         {
