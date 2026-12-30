@@ -48,7 +48,7 @@ const localStarters = installStarters.flatMap((starter): LocalStarter[] => {
 
 /**
  * Every column shares one row grid, so the copy-paste lines line up.
- * No setup and Install once add an intro and a note. Free account adds an intro and the key steps, which take two rows.
+ * No setup and Install once add an intro and a note. Free account adds an intro, then the key steps below its commands, which take two rows.
  */
 const maxRows = Math.max(starters.length + 2, keyedStarters.length + 3, localStarters.length + 3);
 
@@ -129,6 +129,16 @@ export function StartPanel({
               An API key is like a password that lets your terminal use a service. Create it once, then paste it when a command asks. Nothing to install.
             </p>
           </div>
+          {keyedStarters.map(({ modelId, company, hint, api }) => (
+            <CommandBlock
+              key={modelId}
+              label={company}
+              hint={hint}
+              icon={<ProviderLogo provider={company} />}
+              command={supportsChat(api) ? chatCommand(api, os) : apiCommand(api, os)}
+              oneLine
+            />
+          ))}
           <div className="md:row-span-2">
             <h4 className="text-sm font-semibold text-foreground">How to get a free API key?</h4>
             <ol className="mt-2 space-y-2 text-xs leading-5 text-muted-foreground">
@@ -150,16 +160,6 @@ export function StartPanel({
               </li>
             </ol>
           </div>
-          {keyedStarters.map(({ modelId, company, hint, api }) => (
-            <CommandBlock
-              key={modelId}
-              label={company}
-              hint={hint}
-              icon={<ProviderLogo provider={company} />}
-              command={supportsChat(api) ? chatCommand(api, os) : apiCommand(api, os)}
-              oneLine
-            />
-          ))}
         </section>
 
         <section aria-labelledby="install-heading" className={cn(column, "border-t md:col-span-2 lg:col-span-1 lg:border-l lg:border-t-0")}>
