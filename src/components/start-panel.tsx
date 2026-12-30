@@ -1,3 +1,5 @@
+import { type CSSProperties } from "react";
+
 import { ProviderLogo } from "@/components/provider-logo";
 import { CommandBlock, OsPicker } from "@/components/terminal-commands";
 import { Button } from "@/components/ui/button";
@@ -44,6 +46,9 @@ const localStarters = installStarters.flatMap((starter): LocalStarter[] => {
   return ollama ? [{ ...starter, ollama }] : [];
 });
 
+/** Every column shares one row grid, so the copy-paste lines line up. */
+const maxRows = Math.max(starters.length, keyedStarters.length, localStarters.length) + 2;
+
 const keyProviders = providerModels
   .flatMap((model) => {
     const url = model.access === "free-account" ? model.api?.keyUrl : undefined;
@@ -51,7 +56,7 @@ const keyProviders = providerModels
   })
   .filter((item, index, all) => all.findIndex((other) => other.provider === item.provider) === index);
 
-const column = "min-w-0 space-y-5 p-4 sm:p-5";
+const column = "min-w-0 space-y-5 p-4 sm:p-5 md:space-y-0";
 const link = "text-primary underline underline-offset-4";
 
 function KeyProviderLinks() {
@@ -86,9 +91,12 @@ export function StartPanel({
         <OsPicker os={os} onOsChange={onOsChange} />
       </div>
 
-      <div className="grid md:grid-cols-2 lg:grid-cols-3">
+      <div
+        className="start-columns"
+        style={{ "--start-rows": maxRows } as CSSProperties}
+      >
         <section aria-labelledby="no-install-heading" className={column}>
-          <div className="md:min-h-40 lg:min-h-32">
+          <div>
             <h3 id="no-install-heading" className="text-lg font-semibold text-primary">{accessLabels["no-install"]}</h3>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
               Nothing but a copy-paste line. No installation, no account, no API key. Copy one, paste it, press Enter and type your question. Press Ctrl+C to stop.
@@ -132,7 +140,7 @@ export function StartPanel({
         </section>
 
         <section aria-labelledby="install-heading" className={cn(column, "border-t md:col-span-2 lg:col-span-1 lg:border-l lg:border-t-0")}>
-          <div className="lg:min-h-32">
+          <div>
             <h3 id="install-heading" className="text-lg font-semibold text-primary">{accessLabels.install}</h3>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
               Install Ollama once, then pull (download) a model and run it on your own computer. Local models need no API key.

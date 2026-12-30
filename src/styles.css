@@ -144,6 +144,32 @@
   );
 }
 
+
+/* The three start columns share one row grid so copy-paste lines line up. */
+.start-columns {
+  display: grid;
+}
+
+@media (min-width: 48rem) {
+  .start-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(var(--start-rows), auto);
+    row-gap: 1.25rem;
+  }
+
+  .start-columns > section {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span var(--start-rows);
+  }
+}
+
+@media (min-width: 64rem) {
+  .start-columns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @layer base {
   * {
     border-color: var(--color-border);
