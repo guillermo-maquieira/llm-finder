@@ -1,8 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Info, Search, SearchX, SlidersHorizontal } from "lucide-react";
-import { useMemo } from "react";
+import { ChevronDown, Info, Search, SearchX, SlidersHorizontal } from "lucide-react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 
+import { ProviderLogo } from "@/components/provider-logo";
+import { CommandBlock, ModelCommands, OsPicker } from "@/components/terminal-commands";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -24,10 +26,18 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  apiCommand,
+  detectOperatingSystem,
+  isOperatingSystem,
+  ollamaInstallCommand,
+  type OperatingSystem,
+} from "@/lib/commands";
 import { filterModels } from "@/lib/model-filters";
 import {
   accessLabels,
   accessTypes,
+  limitsCheckedOn,
   providerModels,
   providers,
   useCaseLabels,
@@ -43,6 +53,7 @@ const modelSearchSchema = z.object({
   access: z.string().optional().default("all"),
   useCase: z.string().optional().default("all"),
   freeOnly: z.boolean().optional().default(false),
+  os: z.string().optional(),
 });
 
 export const Route = createFileRoute("/")({
@@ -53,7 +64,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Compare free AI models, API access, usage limits, and best use cases in one filterable directory.",
+          "Compare free AI models and limits, then run them from your terminal with one-line commands for macOS, Linux and Windows.",
       },
       { property: "og:title", content: "Free LLM Finder" },
       {
@@ -100,9 +111,63 @@ function UseCaseList({ model }: { model: ModelEntry }) {
   );
 }
 
+function RunBadges({ model }: { model: ModelEntry }) {
+  const labels = [
+    model.ollama && (model.ollama.alternativeName ? `Ollama: ${model.ollama.alternativeName}` : "Ollama"),
+    model.api && (model.api.keyEnv ? "API" : "API, no key"),
+    model.cli && "Terminal app",
+  ].filter((label): label is string => Boolean(label));
+
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {labels.map((label) => (
+        <span key={label} className="rounded-md border px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
+          {label}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function CommandsButton({
+  model,
+  open,
+  controls,
+  onToggle,
+}: {
+  model: ModelEntry;
+  open: boolean;
+  controls: string;
+  onToggle: () => void;
+}) {
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={onToggle}
+      aria-expanded={open}
+      aria-controls={open ? controls : undefined}
+      aria-label={`${open ? "Hide" : "Show"} commands for ${model.model} on ${model.provider}`}
+      className="gap-1.5"
+    >
+      {open ? "Hide" : "Commands"}
+      <ChevronDown className={cn("transition-transform", open && "rotate-180")} aria-hidden="true" />
+    </Button>
+  );
+}
+
+const keylessApi = providerModels.find((model) => model.api?.format === "plain-url")?.api;
+
 function Index() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
+  const [detectedOs, setDetectedOs] = useState<OperatingSystem>("macos");
+  const [openModelId, setOpenModelId] = useState<string | null>(null);
+
+  useEffect(() => setDetectedOs(detectOperatingSystem(navigator.userAgent)), []);
+
+  const os = isOperatingSystem(search.os) ? search.os : detectedOs;
+  const toggleModel = (id: string) => setOpenModelId((current) => (current === id ? null : id));
 
   const filteredModels = useMemo(
     () =>
@@ -128,6 +193,7 @@ function Index() {
     void navigate({
       to: ".",
       replace: true,
+      resetScroll: false,
       search: (previous) => ({ ...previous, ...updates }),
     });
   };
@@ -136,7 +202,23 @@ function Index() {
     void navigate({
       to: ".",
       replace: true,
-      search: { q: "", provider: "all", access: "all", useCase: "all", freeOnly: false },
+      search: (previous) => ({
+        ...previous,
+        q: "",
+        provider: "all",
+        access: "all",
+        useCase: "all",
+        freeOnly: false,
+      }),
+    });
+  };
+
+  const changeOs = (nextOs: OperatingSystem) => {
+    void navigate({
+      to: ".",
+      replace: true,
+      resetScroll: false,
+      search: (previous) => ({ ...previous, os: nextOs }),
     });
   };
 
@@ -164,7 +246,7 @@ function Index() {
               Find a free model for your next idea.
             </h1>
             <p className="mt-5 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
-              Compare access types, usage limits, and strengths across hosted APIs and local models—without opening a dozen tabs.
+              Compare limits and strengths, then use any model straight from your terminal with one line.
             </p>
           </div>
 
@@ -186,6 +268,25 @@ function Index() {
       </section>
 
       <main className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
+        <section aria-labelledby="terminal-heading" className="mb-10">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 id="terminal-heading" className="text-xl font-semibold tracking-tight">Start in your terminal</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {os === "windows" ? "Paste these into PowerShell." : "Paste these into Terminal."} Every model below has its own commands too.
+              </p>
+            </div>
+            <OsPicker os={os} onOsChange={changeOs} />
+          </div>
+          <div className="grid gap-5 rounded-xl border bg-card p-4 shadow-xs sm:p-5 lg:grid-cols-3">
+            {keylessApi && (
+              <CommandBlock label="Ask now: no install, no key" command={apiCommand(keylessApi, os)} />
+            )}
+            <CommandBlock label="Install Ollama to run models on your computer" command={ollamaInstallCommand(os)} />
+            <CommandBlock label="Then chat with a small 2 GB model" command="ollama run llama3.2" />
+          </div>
+        </section>
+
         <section aria-labelledby="filters-heading">
           <div className="mb-4 flex items-center justify-between gap-4">
             <div className="flex items-center gap-2">
@@ -229,7 +330,12 @@ function Index() {
                 <SelectContent>
                   <SelectItem value="all">All providers</SelectItem>
                   {providers.map((provider) => (
-                    <SelectItem key={provider} value={provider}>{provider}</SelectItem>
+                    <SelectItem key={provider} value={provider}>
+                      <span className="flex items-center gap-2">
+                        <ProviderLogo provider={provider} className="size-5 rounded-sm" />
+                        {provider}
+                      </span>
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -315,19 +421,45 @@ function Index() {
                       <TableHead className="h-12 px-5 font-mono text-[11px] uppercase tracking-wider">Limits</TableHead>
                       <TableHead className="h-12 px-5 font-mono text-[11px] uppercase tracking-wider">Best for</TableHead>
                       <TableHead className="h-12 px-5 font-mono text-[11px] uppercase tracking-wider">Notes</TableHead>
+                      <TableHead className="h-12 px-5 font-mono text-[11px] uppercase tracking-wider">Terminal</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {filteredModels.map((model) => (
-                      <TableRow key={model.id} className="align-top">
-                        <TableCell className="w-[14%] px-5 py-5 align-top font-semibold">{model.provider}</TableCell>
-                        <TableCell className="w-[17%] px-5 py-5 align-top font-medium">{model.model}</TableCell>
-                        <TableCell className="w-[13%] px-5 py-5 align-top"><AccessBadge access={model.access} /></TableCell>
-                        <TableCell className="w-[17%] px-5 py-5 align-top text-sm leading-6 text-muted-foreground">{model.limits}</TableCell>
-                        <TableCell className="w-[15%] px-5 py-5 align-top"><UseCaseList model={model} /></TableCell>
-                        <TableCell className="px-5 py-5 align-top text-sm leading-6 text-muted-foreground">{model.notes}</TableCell>
-                      </TableRow>
-                    ))}
+                    {filteredModels.map((model) => {
+                      const open = openModelId === model.id;
+                      const panelId = `commands-${model.id}`;
+
+                      return (
+                        <Fragment key={model.id}>
+                          <TableRow className={cn("align-top", open && "border-b-0")}>
+                            <TableCell className="w-[15%] px-5 py-5 align-top font-semibold">
+                              <div className="flex items-center gap-3">
+                                <ProviderLogo provider={model.provider} />
+                                {model.provider}
+                              </div>
+                            </TableCell>
+                            <TableCell className="w-[17%] space-y-2 px-5 py-5 align-top font-medium">
+                              <p>{model.model}</p>
+                              <RunBadges model={model} />
+                            </TableCell>
+                            <TableCell className="px-5 py-5 align-top"><AccessBadge access={model.access} /></TableCell>
+                            <TableCell className="w-[16%] px-5 py-5 align-top text-sm leading-6 text-muted-foreground">{model.limits}</TableCell>
+                            <TableCell className="w-[13%] px-5 py-5 align-top"><UseCaseList model={model} /></TableCell>
+                            <TableCell className="px-5 py-5 align-top text-sm leading-6 text-muted-foreground">{model.notes}</TableCell>
+                            <TableCell className="px-5 py-5 align-top">
+                              <CommandsButton model={model} open={open} controls={panelId} onToggle={() => toggleModel(model.id)} />
+                            </TableCell>
+                          </TableRow>
+                          {open && (
+                            <TableRow className="hover:bg-transparent">
+                              <TableCell id={panelId} colSpan={7} className="bg-muted/45 p-5">
+                                <ModelCommands model={model} os={os} onOsChange={changeOs} />
+                              </TableCell>
+                            </TableRow>
+                          )}
+                        </Fragment>
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </div>
@@ -337,10 +469,14 @@ function Index() {
                   <Card key={model.id} className="rounded-xl shadow-xs">
                     <CardHeader className="space-y-3 p-5 pb-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{model.provider}</p>
+                        <div className="flex items-center gap-2.5">
+                          <ProviderLogo provider={model.provider} />
+                          <p className="text-sm font-semibold text-muted-foreground">{model.provider}</p>
+                        </div>
                         <AccessBadge access={model.access} />
                       </div>
                       <h3 className="text-lg font-semibold tracking-tight">{model.model}</h3>
+                      <RunBadges model={model} />
                     </CardHeader>
                     <CardContent className="space-y-4 p-5 pt-2">
                       <div>
@@ -355,6 +491,17 @@ function Index() {
                         <p className="mb-1.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Notes</p>
                         <p className="text-sm leading-6 text-muted-foreground">{model.notes}</p>
                       </div>
+                      <CommandsButton
+                        model={model}
+                        open={openModelId === model.id}
+                        controls={`card-commands-${model.id}`}
+                        onToggle={() => toggleModel(model.id)}
+                      />
+                      {openModelId === model.id && (
+                        <div id={`card-commands-${model.id}`} className="border-t pt-5">
+                          <ModelCommands model={model} os={os} onOsChange={changeOs} />
+                        </div>
+                      )}
                     </CardContent>
                   </Card>
                 ))}
@@ -366,7 +513,7 @@ function Index() {
         <aside className="mt-8 flex items-start gap-3 rounded-xl border bg-muted/45 p-4" aria-label="Free tier disclaimer">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <p className="text-sm leading-6 text-muted-foreground">
-            <span className="font-semibold text-foreground">Free tiers change often.</span> Confirm current limits, pricing, and availability with each provider before using a model in production.
+            <span className="font-semibold text-foreground">Free tiers change often.</span> Limits here were checked on {limitsCheckedOn}. Confirm current limits, pricing, and availability with each provider before using a model in production.
           </p>
         </aside>
       </main>

@@ -52,6 +52,10 @@
   --color-paid-only: var(--paid-only);
   --color-paid-only-foreground: var(--paid-only-foreground);
   --color-paid-only-border: var(--paid-only-border);
+  --color-logo-tile: var(--logo-tile);
+  --color-logo-tile-foreground: var(--logo-tile-foreground);
+  --color-terminal: var(--terminal);
+  --color-terminal-foreground: var(--terminal-foreground);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -100,6 +104,11 @@
   --paid-only: oklch(0.945 0.008 120);
   --paid-only-foreground: oklch(0.5 0.015 150);
   --paid-only-border: oklch(0.875 0.012 120);
+  /* Logos are drawn for a white background, so the tile stays white in dark mode. */
+  --logo-tile: oklch(1 0 0);
+  --logo-tile-foreground: oklch(0.23 0.025 155);
+  --terminal: oklch(0.23 0.025 155);
+  --terminal-foreground: oklch(0.94 0.03 140);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -148,6 +157,8 @@
   --paid-only: oklch(0.29 0.012 150);
   --paid-only-foreground: oklch(0.75 0.015 140);
   --paid-only-border: oklch(0.39 0.015 150);
+  --terminal: oklch(0.15 0.018 155);
+  --terminal-foreground: oklch(0.94 0.03 140);
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);

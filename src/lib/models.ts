@@ -1,11 +1,41 @@
 // Edit this file to add models, update limits, or change access types.
 // Keep the access and bestFor values aligned with the unions below so filters keep working.
+//
+// Terminal commands are generated from these optional fields:
+//   ollama  the model runs on your computer with Ollama
+//   api     the model answers over the internet (leave out keyEnv when no key is needed)
+//   cli     the provider has its own terminal app
 
 export const accessTypes = ["free-api", "free-app", "local", "paid"] as const;
 export type AccessType = (typeof accessTypes)[number];
 
 export const useCases = ["chat", "coding", "long-context", "speed"] as const;
 export type UseCase = (typeof useCases)[number];
+
+export interface OllamaAccess {
+  /** Name used by "ollama run". */
+  model: string;
+  size: string;
+  /** Set when Ollama has a related open model rather than this exact one. */
+  alternativeName?: string;
+}
+
+export interface ApiAccess {
+  url: string;
+  model: string;
+  /** Defaults to the OpenAI-compatible chat format. */
+  format?: "responses" | "anthropic" | "plain-url";
+  keyEnv?: string;
+  keyUrl?: string;
+  /** Environment variable that replaces {ACCOUNT_ID} in the URL. */
+  accountEnv?: string;
+}
+
+export interface CliAccess {
+  name: string;
+  note: string;
+  commands: Record<"macos" | "linux" | "windows", { label: string; command: string }[]>;
+}
 
 export interface ModelEntry {
   id: string;
@@ -15,6 +45,9 @@ export interface ModelEntry {
   limits: string;
   bestFor: UseCase[];
   notes: string;
+  ollama?: OllamaAccess;
+  api?: ApiAccess;
+  cli?: CliAccess;
 }
 
 export const accessLabels: Record<AccessType, string> = {
@@ -31,150 +64,784 @@ export const useCaseLabels: Record<UseCase, string> = {
   speed: "Speed",
 };
 
+export const limitsCheckedOn = "30 December 2026";
+
 export const providerModels: ModelEntry[] = [
   {
-    id: "google-gemini-flash",
+    id: "google-gemini-hydrogen",
     provider: "Google AI Studio",
-    model: "Gemini 2.5 Flash",
+    model: "Gemini 4 Hydrogen",
     access: "free-api",
-    limits: "Free-tier rate limits; varies by model",
-    bestFor: ["chat", "long-context", "speed"],
-    notes: "Get an API key in AI Studio. Availability and quotas vary by region.",
-  },
-  {
-    id: "google-gemini-pro",
-    provider: "Google AI Studio",
-    model: "Gemini 2.5 Pro",
-    access: "free-api",
-    limits: "Lower free-tier request and token quotas",
+    limits: "Free tier; your exact quota is shown in AI Studio",
     bestFor: ["chat", "coding", "long-context"],
-    notes: "A stronger reasoning option for experimentation before moving to paid usage.",
+    notes: "1M-token context. Free-tier content may be used to improve Google products.",
+    api: {
+      url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+      model: "gemini-4-hydrogen",
+      keyEnv: "GEMINI_API_KEY",
+      keyUrl: "https://aistudio.google.com/apikey",
+    },
+    ollama: {
+      model: "gemma4",
+      size: "9.6 GB",
+      alternativeName: "Gemma 4",
+    },
   },
   {
-    id: "openrouter-free",
+    id: "google-gemini-helium",
+    provider: "Google AI Studio",
+    model: "Gemini Helium",
+    access: "free-api",
+    limits: "Free tier; your exact quota is shown in AI Studio",
+    bestFor: ["chat", "coding", "long-context"],
+    notes: "Strong everyday model with adjustable thinking. Free-tier content may be used to improve Google products.",
+    api: {
+      url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+      model: "gemini-helium",
+      keyEnv: "GEMINI_API_KEY",
+      keyUrl: "https://aistudio.google.com/apikey",
+    },
+    ollama: {
+      model: "gemma4",
+      size: "9.6 GB",
+      alternativeName: "Gemma 4",
+    },
+  },
+  {
+    id: "google-gemini-flash-lite",
+    provider: "Google AI Studio",
+    model: "Gemini 3.5 Flash-Lite",
+    access: "free-api",
+    limits: "Free tier; your exact quota is shown in AI Studio",
+    bestFor: ["chat", "long-context", "speed"],
+    notes: "Google's fastest general model, suited to summaries and translation.",
+    api: {
+      url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+      model: "gemini-3.5-flash-lite",
+      keyEnv: "GEMINI_API_KEY",
+      keyUrl: "https://aistudio.google.com/apikey",
+    },
+    ollama: {
+      model: "gemma4",
+      size: "9.6 GB",
+      alternativeName: "Gemma 4",
+    },
+  },
+  {
+    id: "openrouter-free-router",
     provider: "OpenRouter",
-    model: "Free models (:free)",
+    model: "Free models router",
     access: "free-api",
-    limits: "Daily request caps; per-model rate limits",
+    limits: "20 requests/min, 50/day (1,000/day after buying $10 credit)",
     bestFor: ["chat", "coding"],
-    notes: "Filter the model list for :free. Model routing and availability can change.",
+    notes: "Picks an available free model for you, so the command keeps working as the list changes.",
+    api: {
+      url: "https://openrouter.ai/api/v1/chat/completions",
+      model: "openrouter/free",
+      keyEnv: "OPENROUTER_API_KEY",
+      keyUrl: "https://openrouter.ai/settings/keys",
+    },
   },
   {
-    id: "groq-llama-70b",
-    provider: "Groq",
-    model: "Llama 3.3 70B Versatile",
+    id: "openrouter-gemma",
+    provider: "OpenRouter",
+    model: "Gemma 4 31B (free)",
     access: "free-api",
-    limits: "Free-tier RPM, RPD, and token limits",
+    limits: "20 requests/min, 50/day (1,000/day after buying $10 credit)",
+    bestFor: ["chat", "long-context"],
+    notes: "Open Google model with a 262K-token context.",
+    api: {
+      url: "https://openrouter.ai/api/v1/chat/completions",
+      model: "google/gemma-4-31b-it:free",
+      keyEnv: "OPENROUTER_API_KEY",
+      keyUrl: "https://openrouter.ai/settings/keys",
+    },
+    ollama: {
+      model: "gemma4:31b",
+      size: "about 20 GB",
+    },
+  },
+  {
+    id: "openrouter-glm",
+    provider: "OpenRouter",
+    model: "GLM-5.3 (free)",
+    access: "free-api",
+    limits: "20 requests/min, 50/day (1,000/day after buying $10 credit)",
+    bestFor: ["chat", "coding", "long-context"],
+    notes: "1M-token context. Free listings can be withdrawn at any time.",
+    api: {
+      url: "https://openrouter.ai/api/v1/chat/completions",
+      model: "z-ai/glm-5.3:free",
+      keyEnv: "OPENROUTER_API_KEY",
+      keyUrl: "https://openrouter.ai/settings/keys",
+    },
+  },
+  {
+    id: "groq-gpt-oss-120b",
+    provider: "Groq",
+    model: "GPT-OSS 120B",
+    access: "free-api",
+    limits: "10 requests/min, 100/day, 200K tokens/day",
     bestFor: ["chat", "coding", "speed"],
-    notes: "Low-latency inference with an OpenAI-compatible API.",
+    notes: "Very fast hosting of an open OpenAI model. Running it yourself needs a workstation.",
+    api: {
+      url: "https://api.groq.com/openai/v1/chat/completions",
+      model: "openai/gpt-oss-120b",
+      keyEnv: "GROQ_API_KEY",
+      keyUrl: "https://console.groq.com/keys",
+    },
+    ollama: {
+      model: "gpt-oss:120b",
+      size: "65 GB",
+    },
   },
   {
-    id: "groq-llama-8b",
+    id: "groq-gpt-oss-20b",
     provider: "Groq",
-    model: "Llama 3.1 8B Instant",
+    model: "GPT-OSS 20B",
     access: "free-api",
-    limits: "Free-tier request and token limits",
+    limits: "10 requests/min, 100/day, 200K tokens/day",
     bestFor: ["chat", "speed"],
-    notes: "A lightweight choice for fast responses and simple high-volume tasks.",
+    notes: "The lighter GPT-OSS model, also practical on a good laptop.",
+    api: {
+      url: "https://api.groq.com/openai/v1/chat/completions",
+      model: "openai/gpt-oss-20b",
+      keyEnv: "GROQ_API_KEY",
+      keyUrl: "https://console.groq.com/keys",
+    },
+    ollama: {
+      model: "gpt-oss:20b",
+      size: "14 GB",
+    },
   },
   {
-    id: "github-gpt-mini",
-    provider: "GitHub Models",
-    model: "GPT-4.1 mini",
+    id: "groq-qwen",
+    provider: "Groq",
+    model: "Qwen 3.8 27B",
     access: "free-api",
-    limits: "Rate limits vary by model and GitHub plan",
-    bestFor: ["chat", "coding"],
-    notes: "Try models in the playground or call them with a GitHub token.",
+    limits: "10 requests/min, 100/day, 200K tokens/day",
+    bestFor: ["chat", "coding", "speed"],
+    notes: "Reads images as well as text.",
+    api: {
+      url: "https://api.groq.com/openai/v1/chat/completions",
+      model: "qwen/qwen3.8-27b",
+      keyEnv: "GROQ_API_KEY",
+      keyUrl: "https://console.groq.com/keys",
+    },
+    ollama: {
+      model: "qwen3.8:27b",
+      size: "18 GB",
+    },
+  },
+  {
+    id: "cloudflare-gpt-oss",
+    provider: "Cloudflare Workers AI",
+    model: "GPT-OSS 20B",
+    access: "free-api",
+    limits: "10,000 Neurons/day, shared across models",
+    bestFor: ["chat", "speed"],
+    notes: "Needs your account ID and an API token. Some newer models require a paid plan.",
+    api: {
+      url: "https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/v1/chat/completions",
+      model: "@cf/openai/gpt-oss-20b",
+      accountEnv: "CLOUDFLARE_ACCOUNT_ID",
+      keyEnv: "CLOUDFLARE_API_TOKEN",
+      keyUrl: "https://dash.cloudflare.com/profile/api-tokens",
+    },
+    ollama: {
+      model: "gpt-oss:20b",
+      size: "14 GB",
+    },
   },
   {
     id: "cloudflare-llama",
     provider: "Cloudflare Workers AI",
-    model: "Llama 3.1 8B Instruct",
+    model: "Llama 3.3 70B Fast",
     access: "free-api",
-    limits: "Daily free allocation; account required",
-    bestFor: ["chat", "speed"],
-    notes: "Runs on Cloudflare's network and pairs well with Workers applications.",
+    limits: "10,000 Neurons/day, shared across models",
+    bestFor: ["chat", "coding"],
+    notes: "Needs your account ID and an API token.",
+    api: {
+      url: "https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/v1/chat/completions",
+      model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      accountEnv: "CLOUDFLARE_ACCOUNT_ID",
+      keyEnv: "CLOUDFLARE_API_TOKEN",
+      keyUrl: "https://dash.cloudflare.com/profile/api-tokens",
+    },
+    ollama: {
+      model: "llama3.3",
+      size: "43 GB",
+    },
   },
   {
-    id: "mistral-small",
-    provider: "Mistral",
-    model: "Mistral Small",
-    access: "free-api",
-    limits: "Experiment-tier limits; account required",
-    bestFor: ["chat", "coding", "speed"],
-    notes: "La Plateforme may offer an experiment tier with separate usage conditions.",
-  },
-  {
-    id: "mistral-le-chat",
-    provider: "Mistral",
-    model: "Le Chat",
-    access: "free-app",
-    limits: "App usage limits; no free API included",
-    bestFor: ["chat", "long-context"],
-    notes: "A free web app for chatting; API access is a separate product.",
-  },
-  {
-    id: "cohere-command-r",
+    id: "cohere-command-a-plus",
     provider: "Cohere",
-    model: "Command R / R+",
+    model: "Command A+",
     access: "free-api",
-    limits: "Trial-key rate limits; evaluation use",
+    limits: "20 requests/min, 1,000 calls/month",
+    bestFor: ["chat"],
+    notes: "Free trial key for evaluation, not for production or commercial use.",
+    api: {
+      url: "https://api.cohere.com/compatibility/v1/chat/completions",
+      model: "command-a-plus-05-2026",
+      keyEnv: "COHERE_API_KEY",
+      keyUrl: "https://dashboard.cohere.com/api-keys",
+    },
+    ollama: {
+      model: "command-r7b",
+      size: "5.1 GB",
+      alternativeName: "Command R7B",
+    },
+  },
+  {
+    id: "cohere-north-mini-code",
+    provider: "Cohere",
+    model: "North Mini Code",
+    access: "free-api",
+    limits: "20 requests/min, 1,000 calls/month on a trial key",
+    bestFor: ["coding", "speed"],
+    notes: "Small coding model from Cohere. Trial keys are for evaluation only.",
+    api: {
+      url: "https://api.cohere.com/compatibility/v1/chat/completions",
+      model: "north-mini-code-1-0",
+      keyEnv: "COHERE_API_KEY",
+      keyUrl: "https://dashboard.cohere.com/api-keys",
+    },
+  },
+  {
+    id: "nvidia-nemotron",
+    provider: "NVIDIA",
+    model: "Nemotron 3.5 Lightning",
+    access: "free-api",
+    limits: "Up to 40 requests/min for most models",
+    bestFor: ["chat", "long-context", "speed"],
+    notes: "Free for prototyping, not production. Open model with a 1M-token context.",
+    api: {
+      url: "https://integrate.api.nvidia.com/v1/chat/completions",
+      model: "nvidia/nemotron-3.5-lightning-30b-a3b",
+      keyEnv: "NVIDIA_API_KEY",
+      keyUrl: "https://build.nvidia.com/settings/api-keys",
+    },
+    ollama: {
+      model: "nemotron-3.5-lightning",
+      size: "19 GB or more",
+    },
+  },
+  {
+    id: "nvidia-glm-flash",
+    provider: "NVIDIA",
+    model: "GLM-5.3-Flash",
+    access: "free-api",
+    limits: "Up to 40 requests/min for most models",
+    bestFor: ["chat", "coding", "long-context"],
+    notes: "Hosted by NVIDIA for free prototyping, not production.",
+    api: {
+      url: "https://integrate.api.nvidia.com/v1/chat/completions",
+      model: "z-ai/glm-5.3-flash",
+      keyEnv: "NVIDIA_API_KEY",
+      keyUrl: "https://build.nvidia.com/settings/api-keys",
+    },
+  },
+  {
+    id: "zai-glm-flash",
+    provider: "Z.ai",
+    model: "GLM-4.7-Flash",
+    access: "free-api",
+    limits: "Free of charge; no token cap published",
+    bestFor: ["chat", "coding"],
+    notes: "Listed as free for both input and output. Newer GLM models are paid.",
+    api: {
+      url: "https://api.z.ai/api/paas/v4/chat/completions",
+      model: "glm-4.7-flash",
+      keyEnv: "ZAI_API_KEY",
+      keyUrl: "https://z.ai/manage-apikey/apikey-list",
+    },
+    ollama: {
+      model: "glm-4.7-flash",
+      size: "19 GB",
+    },
+  },
+  {
+    id: "ovh-gpt-oss",
+    provider: "OVHcloud",
+    model: "GPT-OSS 120B",
+    access: "free-api",
+    limits: "2 requests/min per model without an account",
+    bestFor: ["chat", "coding"],
+    notes: "No key or sign-up. Hosted in Europe.",
+    api: {
+      url: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
+      model: "gpt-oss-120b",
+    },
+    ollama: {
+      model: "gpt-oss:120b",
+      size: "65 GB",
+    },
+  },
+  {
+    id: "ovh-qwen",
+    provider: "OVHcloud",
+    model: "Qwen 3.8 27B",
+    access: "free-api",
+    limits: "2 requests/min per model without an account",
+    bestFor: ["chat", "coding", "long-context"],
+    notes: "No key or sign-up. 262K-token context.",
+    api: {
+      url: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
+      model: "Qwen3.8-27B",
+    },
+    ollama: {
+      model: "qwen3.8:27b",
+      size: "18 GB",
+    },
+  },
+  {
+    id: "kilo-auto-free",
+    provider: "Kilo Gateway",
+    model: "Auto Free",
+    access: "free-api",
+    limits: "200 requests/hour per IP address",
+    bestFor: ["chat", "coding", "long-context"],
+    notes: "No key or sign-up. Chooses a free model; some may log what you send.",
+    api: {
+      url: "https://api.kilo.ai/api/gateway/chat/completions",
+      model: "kilo-auto/free",
+    },
+  },
+  {
+    id: "pollinations-text",
+    provider: "Pollinations",
+    model: "Nemotron 3.5 Lightning",
+    access: "free-api",
+    limits: "30 replies/day, one every 45 seconds",
+    bestFor: ["chat", "speed"],
+    notes: "No key or sign-up. The shortest command here, best for quick questions.",
+    api: {
+      url: "https://text.pollinations.ai/",
+      model: "nemotron-3.5-lightning",
+      format: "plain-url",
+    },
+    ollama: {
+      model: "nemotron-3.5-lightning",
+      size: "19 GB or more",
+    },
+  },
+  {
+    id: "opencode-free",
+    provider: "OpenCode",
+    model: "Big Pickle & other free models",
+    access: "free-app",
+    limits: "Daily allowance; exact number not published",
+    bestFor: ["coding"],
+    notes: "Coding assistant for the terminal. No account needed for its free models, which may use your data to improve.",
+    cli: {
+      name: "OpenCode",
+      note: "Runs in your terminal without an account.",
+      commands: {
+        macos: [
+          {
+            label: "Install and ask",
+            command: "curl -fsSL https://opencode.ai/v2/install | bash && ~/.opencode/bin/opencode run -m opencode/big-pickle \"Write a haiku about the sea\"",
+          },
+          {
+            label: "OpenCode already installed",
+            command: "opencode run -m opencode/big-pickle \"Write a haiku about the sea\"",
+          },
+        ],
+        linux: [
+          {
+            label: "Install and ask",
+            command: "curl -fsSL https://opencode.ai/v2/install | bash && ~/.opencode/bin/opencode run -m opencode/big-pickle \"Write a haiku about the sea\"",
+          },
+          {
+            label: "OpenCode already installed",
+            command: "opencode run -m opencode/big-pickle \"Write a haiku about the sea\"",
+          },
+        ],
+        windows: [
+          {
+            label: "Install",
+            command: "winget install --id Anomaly.OpenCode --exact",
+          },
+          {
+            label: "Ask, in a new terminal window",
+            command: "opencode run -m opencode/big-pickle \"Write a haiku about the sea\"",
+          },
+        ],
+      },
+    },
+  },
+  {
+    id: "mistral-vibe",
+    provider: "Mistral",
+    model: "Vibe (formerly Le Chat)",
+    access: "free-app",
+    limits: "Limited messages and coding sessions; no free API",
+    bestFor: ["chat", "coding"],
+    notes: "Free app with its own terminal version. A Mistral account is required.",
+    cli: {
+      name: "Mistral Vibe",
+      note: "You sign in to a Mistral account the first time you run it.",
+      commands: {
+        macos: [
+          {
+            label: "Install",
+            command: "curl -LsSf https://mistral.ai/vibe/install.sh | bash",
+          },
+          {
+            label: "Start it once to sign in",
+            command: "vibe",
+          },
+          {
+            label: "Ask",
+            command: "vibe --prompt \"Write a haiku about the sea\"",
+          },
+        ],
+        linux: [
+          {
+            label: "Install",
+            command: "curl -LsSf https://mistral.ai/vibe/install.sh | bash",
+          },
+          {
+            label: "Start it once to sign in",
+            command: "vibe",
+          },
+          {
+            label: "Ask",
+            command: "vibe --prompt \"Write a haiku about the sea\"",
+          },
+        ],
+        windows: [
+          {
+            label: "Install uv, which Vibe needs",
+            command: "powershell -ExecutionPolicy ByPass -c \"irm https://astral.sh/uv/install.ps1 | iex\"",
+          },
+          {
+            label: "Install Vibe, in a new terminal window",
+            command: "uv tool install --python 3.14 mistral-vibe",
+          },
+          {
+            label: "Start it once to sign in",
+            command: "vibe",
+          },
+          {
+            label: "Ask",
+            command: "vibe --prompt \"Write a haiku about the sea\"",
+          },
+        ],
+      },
+    },
+    ollama: {
+      model: "ministral-3",
+      size: "6.0 GB",
+      alternativeName: "Ministral 3",
+    },
+  },
+  {
+    id: "ollama-library",
+    provider: "Ollama",
+    model: "Open model library",
+    access: "local",
+    limits: "Your hardware only; no usage caps",
+    bestFor: ["chat", "coding", "speed"],
+    notes: "Runs open models privately and offline once downloaded. Starts here with a small 2 GB model.",
+    ollama: {
+      model: "llama3.2",
+      size: "2.0 GB",
+    },
+  },
+  {
+    id: "lm-studio",
+    provider: "LM Studio",
+    model: "Open model library",
+    access: "local",
+    limits: "Your hardware only; no usage caps",
+    bestFor: ["chat", "coding"],
+    notes: "Desktop app that also installs as a terminal-only tool. You pick a model from its suggestions.",
+    cli: {
+      name: "LM Studio",
+      note: "Downloads a suggested model, then opens a chat in the terminal.",
+      commands: {
+        macos: [
+          {
+            label: "Install, pick a model and chat",
+            command: "curl -fsSL https://lmstudio.ai/install.sh | bash && export PATH=\"$HOME/.lmstudio/bin:$PATH\" && lms daemon up && lms get && lms chat",
+          },
+        ],
+        linux: [
+          {
+            label: "Install, pick a model and chat",
+            command: "curl -fsSL https://lmstudio.ai/install.sh | bash && export PATH=\"$HOME/.lmstudio/bin:$PATH\" && lms daemon up && lms get && lms chat",
+          },
+        ],
+        windows: [
+          {
+            label: "Install, pick a model and chat",
+            command: "irm https://lmstudio.ai/install.ps1 | iex; $env:PATH=\"$HOME\\.lmstudio\\bin;$env:PATH\"; lms daemon up; lms get; lms chat",
+          },
+        ],
+      },
+    },
+  },
+  {
+    id: "google-gemma",
+    provider: "Google",
+    model: "Gemma 4",
+    access: "local",
+    limits: "Your hardware only; no usage caps",
     bestFor: ["chat", "long-context"],
-    notes: "Trial keys are for testing. Production usage generally requires a paid plan.",
+    notes: "Understands text and images. A good first choice for a recent laptop.",
+    ollama: {
+      model: "gemma4",
+      size: "9.6 GB",
+    },
+  },
+  {
+    id: "meta-llama",
+    provider: "Meta",
+    model: "Llama 3.2 3B",
+    access: "local",
+    limits: "Your hardware only; no usage caps",
+    bestFor: ["chat", "speed"],
+    notes: "Small enough for most computers.",
+    ollama: {
+      model: "llama3.2",
+      size: "2.0 GB",
+    },
+  },
+  {
+    id: "qwen-local",
+    provider: "Qwen",
+    model: "Qwen 3.5 4B",
+    access: "local",
+    limits: "Your hardware only; no usage caps",
+    bestFor: ["chat", "coding", "long-context"],
+    notes: "Compact model that reads images, with a 256K-token context.",
+    ollama: {
+      model: "qwen3.5:4b",
+      size: "3.3 GB",
+    },
+  },
+  {
+    id: "openai-gpt-oss",
+    provider: "OpenAI",
+    model: "GPT-OSS 20B",
+    access: "local",
+    limits: "Your hardware only; no usage caps",
+    bestFor: ["chat", "coding"],
+    notes: "OpenAI's open model, free to run on your own computer.",
+    ollama: {
+      model: "gpt-oss:20b",
+      size: "14 GB",
+    },
+  },
+  {
+    id: "mistral-ministral",
+    provider: "Mistral",
+    model: "Ministral 3 8B",
+    access: "local",
+    limits: "Your hardware only; no usage caps",
+    bestFor: ["chat", "long-context"],
+    notes: "Reads images, with a 256K-token context.",
+    ollama: {
+      model: "ministral-3:8b",
+      size: "6.0 GB",
+    },
+  },
+  {
+    id: "mistral-devstral",
+    provider: "Mistral",
+    model: "Devstral Small 2",
+    access: "local",
+    limits: "Your hardware only; no usage caps",
+    bestFor: ["coding", "long-context"],
+    notes: "Built for coding tasks across several files.",
+    ollama: {
+      model: "devstral-small-2",
+      size: "15 GB",
+    },
+  },
+  {
+    id: "deepseek-r1",
+    provider: "DeepSeek",
+    model: "DeepSeek-R1 8B",
+    access: "local",
+    limits: "Your hardware only; no usage caps",
+    bestFor: ["chat", "coding"],
+    notes: "Shows its reasoning before it answers.",
+    ollama: {
+      model: "deepseek-r1:8b",
+      size: "5.2 GB",
+    },
+  },
+  {
+    id: "microsoft-phi",
+    provider: "Microsoft",
+    model: "Phi-4-mini",
+    access: "local",
+    limits: "Your hardware only; no usage caps",
+    bestFor: ["chat", "speed"],
+    notes: "Lightweight model for modest hardware.",
+    ollama: {
+      model: "phi4-mini",
+      size: "2.5 GB",
+    },
+  },
+  {
+    id: "ibm-granite",
+    provider: "IBM",
+    model: "Granite 4",
+    access: "local",
+    limits: "Your hardware only; no usage caps",
+    bestFor: ["chat", "speed"],
+    notes: "Small model with a 128K-token context.",
+    ollama: {
+      model: "granite4",
+      size: "2.1 GB",
+    },
+  },
+  {
+    id: "hugging-face-local",
+    provider: "Hugging Face",
+    model: "Community GGUF models",
+    access: "local",
+    limits: "Your hardware only; no usage caps",
+    bestFor: ["chat", "coding"],
+    notes: "Ollama can run GGUF models straight from Hugging Face. Swap in any repository name.",
+    ollama: {
+      model: "hf.co/bartowski/Llama-3.2-3B-Instruct-GGUF",
+      size: "about 2 GB",
+    },
   },
   {
     id: "hugging-face-hosted",
     provider: "Hugging Face",
-    model: "Hosted open models",
-    access: "free-api",
-    limits: "Monthly free credits; availability varies",
+    model: "Inference Providers",
+    access: "paid",
+    limits: "Free accounts must buy credits",
     bestFor: ["chat", "coding"],
-    notes: "Free credits apply to supported Inference Providers and models.",
+    notes: "Hosted access to 200+ open models. PRO accounts include $2 of credit a month.",
+    api: {
+      url: "https://router.huggingface.co/v1/chat/completions",
+      model: "openai/gpt-oss-20b",
+      keyEnv: "HF_TOKEN",
+      keyUrl: "https://huggingface.co/settings/tokens",
+    },
+    ollama: {
+      model: "gpt-oss:20b",
+      size: "14 GB",
+    },
   },
   {
-    id: "ollama-lm-studio",
-    provider: "Ollama / LM Studio",
-    model: "Llama, Qwen, Mistral & more",
-    access: "local",
-    limits: "Uses your hardware; no hosted API fees",
+    id: "mistral-api",
+    provider: "Mistral",
+    model: "Mistral Small API",
+    access: "paid",
+    limits: "Prepaid credits or a paid plan",
+    bestFor: ["chat", "coding"],
+    notes: "Free mode no longer includes API usage.",
+    api: {
+      url: "https://api.mistral.ai/v1/chat/completions",
+      model: "mistral-small-latest",
+      keyEnv: "MISTRAL_API_KEY",
+      keyUrl: "https://console.mistral.ai/api-keys",
+    },
+    ollama: {
+      model: "mistral-small3.2",
+      size: "15 GB",
+      alternativeName: "Mistral Small 3.2",
+    },
+  },
+  {
+    id: "cerebras-gpt-oss",
+    provider: "Cerebras",
+    model: "GPT-OSS 120B",
+    access: "paid",
+    limits: "$5 trial for 30 days; payment method required",
     bestFor: ["chat", "coding", "speed"],
-    notes: "Run compatible open models locally. Memory and disk needs depend on the model.",
+    notes: "Extremely fast. There is no permanent free tier.",
+    api: {
+      url: "https://api.cerebras.ai/v1/chat/completions",
+      model: "gpt-oss-120b",
+      keyEnv: "CEREBRAS_API_KEY",
+      keyUrl: "https://cloud.cerebras.ai",
+    },
+    ollama: {
+      model: "gpt-oss:120b",
+      size: "65 GB",
+    },
   },
   {
     id: "openai-gpt",
     provider: "OpenAI",
-    model: "GPT-4.1 / GPT-4o",
+    model: "GPT-6 Luna / GPT-6.2 Sol",
     access: "paid",
     limits: "Usage-based API pricing",
     bestFor: ["chat", "coding", "long-context"],
-    notes: "The API is paid. ChatGPT app plans and limits are separate.",
+    notes: "The API is paid; ChatGPT plans are separate. The command uses Luna, the cheapest.",
+    api: {
+      url: "https://api.openai.com/v1/responses",
+      model: "gpt-6-luna",
+      format: "responses",
+      keyEnv: "OPENAI_API_KEY",
+      keyUrl: "https://platform.openai.com/api-keys",
+    },
+    ollama: {
+      model: "gpt-oss:20b",
+      size: "14 GB",
+      alternativeName: "GPT-OSS 20B",
+    },
   },
   {
     id: "anthropic-claude",
     provider: "Anthropic",
-    model: "Claude Sonnet",
+    model: "Claude Haiku 5.5 / Sonnet 5.6",
     access: "paid",
     limits: "Usage-based API pricing",
     bestFor: ["chat", "coding", "long-context"],
-    notes: "The API is paid. Claude app plans and limits are separate.",
+    notes: "The API is paid; Claude app plans are separate. The command uses Haiku, the cheapest.",
+    api: {
+      url: "https://api.anthropic.com/v1/messages",
+      model: "claude-haiku-5-5",
+      format: "anthropic",
+      keyEnv: "ANTHROPIC_API_KEY",
+      keyUrl: "https://platform.claude.com/settings/keys",
+    },
   },
   {
     id: "xai-grok",
     provider: "xAI",
-    model: "Grok",
+    model: "Grok 4.7",
     access: "paid",
     limits: "Usage-based API pricing",
-    bestFor: ["chat", "coding"],
+    bestFor: ["chat", "coding", "long-context"],
     notes: "API access is billed separately from Grok app subscriptions.",
+    api: {
+      url: "https://api.x.ai/v1/chat/completions",
+      model: "grok-4.7",
+      keyEnv: "XAI_API_KEY",
+      keyUrl: "https://console.x.ai",
+    },
   },
   {
-    id: "deepseek-chat-reasoner",
+    id: "deepseek-api",
     provider: "DeepSeek",
-    model: "DeepSeek Chat / Reasoner",
+    model: "DeepSeek V4.1 Flash",
     access: "paid",
-    limits: "Usage-based API pricing; balance required",
+    limits: "Usage-based; balance required",
     bestFor: ["chat", "coding", "long-context"],
-    notes: "Often low-cost, but the API does not have a permanent free tier.",
+    notes: "Low-cost, with half-price off-peak hours. No permanent free tier.",
+    api: {
+      url: "https://api.deepseek.com/chat/completions",
+      model: "deepseek-flash",
+      keyEnv: "DEEPSEEK_API_KEY",
+      keyUrl: "https://platform.deepseek.com/api_keys",
+    },
+    ollama: {
+      model: "deepseek-r1:8b",
+      size: "5.2 GB",
+      alternativeName: "DeepSeek-R1 8B",
+    },
   },
 ];
 

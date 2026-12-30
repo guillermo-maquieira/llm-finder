@@ -28,6 +28,8 @@ export function filterModels(models: ModelEntry[], filters: ModelFilters): Model
       model.limits,
       model.notes,
       accessLabels[model.access],
+      model.ollama ? `ollama ${model.ollama.model}` : "",
+      model.api && !model.api.keyEnv ? "no key" : "",
       ...model.bestFor.map((useCase) => useCaseLabels[useCase]),
     ]
       .join(" ")
