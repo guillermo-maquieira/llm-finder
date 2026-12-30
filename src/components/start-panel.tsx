@@ -176,7 +176,11 @@ export function StartPanel({
 export function ApiKeyGuide({ onShowModels }: { onShowModels: (provider: string) => void }) {
   return (
     <section id="api-key" aria-labelledby="api-key-heading" className="mt-4 scroll-mt-6 rounded-lg border bg-card p-4 sm:p-5">
-      <h2 id="api-key-heading" className="text-base font-semibold">{accessLabels["free-account"]}: how to get a free API key</h2>
+      <h2 id="api-key-heading" className="text-base font-semibold">
+        {accessLabels["free-account"]}
+        <br />
+        How to get a free API key
+      </h2>
       <ol className="mt-3 grid gap-4 text-sm leading-6 text-muted-foreground md:grid-cols-3">
         <li>
           <span className="font-semibold text-foreground">1. Sign up.</span> Open the key page of <KeyProviderLinks />.
