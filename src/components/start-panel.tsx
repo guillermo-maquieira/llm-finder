@@ -121,7 +121,7 @@ export function StartPanel({
           <div className="md:min-h-40 lg:min-h-32">
             <h3 id="free-account-heading" className="text-lg font-semibold text-primary">{accessLabels["free-account"]}</h3>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              Get a free API key from a provider, copy a command, then paste your key when the terminal asks. Nothing to install.
+              An API key is like a password that lets your terminal use a service. Create it once, then paste it when a command asks. Nothing to install.
             </p>
           </div>
           {keyedStarters.map(({ modelId, company, hint, api }) => (
@@ -177,10 +177,7 @@ export function ApiKeyGuide({ onShowModels }: { onShowModels: (provider: string)
   return (
     <section id="api-key" aria-labelledby="api-key-heading" className="mt-4 scroll-mt-6 rounded-lg border bg-card p-4 sm:p-5">
       <h2 id="api-key-heading" className="text-base font-semibold">{accessLabels["free-account"]}: how to get a free API key</h2>
-      <p className="mt-1 text-sm leading-6 text-muted-foreground">
-        An API key is like a password that lets your terminal use a service. Create it once, then paste it whenever a command asks. You do not need to install anything for this option.
-      </p>
-      <ol className="mt-4 grid gap-4 text-sm leading-6 text-muted-foreground md:grid-cols-3">
+      <ol className="mt-3 grid gap-4 text-sm leading-6 text-muted-foreground md:grid-cols-3">
         <li>
           <span className="font-semibold text-foreground">1. Sign up.</span> Open the key page of <KeyProviderLinks />.
         </li>
