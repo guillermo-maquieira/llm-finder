@@ -23,6 +23,15 @@ const models: ModelEntry[] = [
     notes: "Runs on your computer",
   },
   {
+    id: "keyed-chat",
+    provider: "Provider C",
+    model: "Key Chat",
+    access: "free-account",
+    limits: "Free key limits",
+    bestFor: ["chat"],
+    notes: "Hosted with a free API key",
+  },
+  {
     id: "paid-chat",
     provider: "Provider A",
     model: "Pro Chat",
@@ -52,10 +61,15 @@ describe("filterModels", () => {
     expect(result.map((model) => model.id)).toEqual(["free-coder"]);
   });
 
+  it("separates free account from install once", () => {
+    expect(filterModels(models, { ...defaults, access: "free-account" }).map((model) => model.id)).toEqual(["keyed-chat"]);
+    expect(filterModels(models, { ...defaults, access: "install" }).map((model) => model.id)).toEqual(["local-chat"]);
+  });
+
   it("free only hides paid-only models", () => {
     const result = filterModels(models, { ...defaults, freeOnly: true });
 
-    expect(result.map((model) => model.id)).toEqual(["free-coder", "local-chat"]);
+    expect(result.map((model) => model.id)).toEqual(["free-coder", "local-chat", "keyed-chat"]);
   });
 
   it("matches use case filters against every model", () => {

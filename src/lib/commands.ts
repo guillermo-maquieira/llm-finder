@@ -42,7 +42,7 @@ export function ollamaSteps(ollama: OllamaAccess, os: OperatingSystem): CommandS
 
   return [
     {
-      label: "Install Ollama, download the model and ask",
+      label: "Install Ollama, pull the model and ask",
       command: `${ollamaInstallCommand(os)}${os === "windows" ? "; " : " && "}${run}`,
     },
     { label: "Ollama already installed", command: run },

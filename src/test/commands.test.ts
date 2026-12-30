@@ -9,7 +9,7 @@ import {
   operatingSystems,
   supportsChat,
 } from "@/lib/commands";
-import { installStarters, noInstallStarters, providerDescriptions, providerModels, providers, useCases } from "@/lib/models";
+import { accountStarters, installStarters, noInstallStarters, providerDescriptions, providerModels, providers, useCases } from "@/lib/models";
 import { providerLogos } from "@/lib/provider-logos";
 
 describe("terminal commands", () => {
@@ -71,17 +71,26 @@ describe("terminal commands", () => {
   });
 });
 
-it("suggests an install-once model for every use case and one with an API key, lined up with the no-setup column", () => {
+it("separates free accounts from local installations", () => {
+  for (const model of providerModels) {
+    if (model.access === "free-account") expect(model.api?.keyEnv, model.id).toBeTruthy();
+    if (model.access === "install") expect(model.api?.keyEnv, model.id).toBeUndefined();
+  }
+});
+
+it("suggests free-account examples that all ask for a key", () => {
+  const suggested = accountStarters.map((starter) => providerModels.find((model) => model.id === starter.modelId));
+  expect(suggested.every((model) => model?.access === "free-account" && Boolean(model.api?.keyEnv))).toBe(true);
+});
+
+it("suggests an Ollama model for every use case", () => {
   const suggested = installStarters.map((starter) => providerModels.find((model) => model.id === starter.modelId));
-  expect(suggested.every((model) => model?.access === "install")).toBe(true);
-  expect(suggested.some((model) => model?.api?.keyEnv)).toBe(true);
-  for (const useCase of useCases) expect(suggested.some((model) => !model?.api && model?.bestFor.includes(useCase)), useCase).toBe(true);
-  // One extra row installs Ollama.
-  expect(installStarters.length + 1).toBe(noInstallStarters.length);
+  expect(suggested.every((model) => model?.access === "install" && Boolean(model.ollama))).toBe(true);
+  for (const useCase of useCases) expect(suggested.some((model) => model?.bestFor.includes(useCase)), useCase).toBe(true);
 });
 
 it("has a logo for every company", () => {
-  const shown = [...providers, ...[...noInstallStarters, ...installStarters].map((starter) => starter.company)];
+  const shown = [...providers, ...[...noInstallStarters, ...accountStarters, ...installStarters].map((starter) => starter.company)];
   expect(shown.filter((company) => !providerLogos[company])).toEqual([]);
 });
 

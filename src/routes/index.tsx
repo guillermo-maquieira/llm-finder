@@ -79,6 +79,7 @@ export const Route = createFileRoute("/")({
 
 const accessBadgeStyles: Record<AccessType, string> = {
   "no-install": "border-free-online-border bg-free-online text-free-online-foreground",
+  "free-account": "border-account-free-border bg-account-free text-account-free-foreground",
   install: "border-local-free-border bg-local-free text-local-free-foreground",
   paid: "border-paid-only-border bg-paid-only text-paid-only-foreground",
 };

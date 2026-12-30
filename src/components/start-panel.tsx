@@ -8,7 +8,15 @@ import {
   supportsChat,
   type OperatingSystem,
 } from "@/lib/commands";
-import { installStarters, noInstallStarters, providerModels, type ApiAccess, type OllamaAccess } from "@/lib/models";
+import {
+  accessLabels,
+  accountStarters,
+  installStarters,
+  noInstallStarters,
+  providerModels,
+  type ApiAccess,
+  type OllamaAccess,
+} from "@/lib/models";
 import { cn } from "@/lib/utils";
 
 const openTerminal: Record<OperatingSystem, string> = {
@@ -22,18 +30,42 @@ const starters = noInstallStarters.flatMap((starter) => {
   return api ? [{ ...starter, api }] : [];
 });
 
-type LocalStarter = (typeof installStarters)[number] & ({ api: ApiAccess } | { ollama: OllamaAccess });
+type AccountStarter = (typeof accountStarters)[number] & { api: ApiAccess };
 
-const localStarters = installStarters.flatMap((starter): LocalStarter[] => {
-  const model = providerModels.find((entry) => entry.id === starter.modelId);
-  if (model?.api) return [{ ...starter, api: model.api }];
-  return model?.ollama ? [{ ...starter, ollama: model.ollama }] : [];
+const keyedStarters = accountStarters.flatMap((starter): AccountStarter[] => {
+  const api = providerModels.find((model) => model.id === starter.modelId)?.api;
+  return api?.keyEnv ? [{ ...starter, api }] : [];
 });
 
-// Both columns share these rows (intro, six commands, footnote), so their commands line up.
-const column = "min-w-0 space-y-5 p-4 sm:p-5 md:row-span-8 md:grid md:grid-rows-subgrid md:gap-y-5 md:space-y-0";
+type LocalStarter = (typeof installStarters)[number] & { ollama: OllamaAccess };
 
+const localStarters = installStarters.flatMap((starter): LocalStarter[] => {
+  const ollama = providerModels.find((model) => model.id === starter.modelId)?.ollama;
+  return ollama ? [{ ...starter, ollama }] : [];
+});
+
+const keyProviders = providerModels
+  .flatMap((model) => {
+    const url = model.access === "free-account" ? model.api?.keyUrl : undefined;
+    return url ? [{ provider: model.provider, url }] : [];
+  })
+  .filter((item, index, all) => all.findIndex((other) => other.provider === item.provider) === index);
+
+const column = "min-w-0 space-y-5 p-4 sm:p-5";
 const link = "text-primary underline underline-offset-4";
+
+function KeyProviderLinks() {
+  return (
+    <>
+      {keyProviders.map(({ provider, url }, index) => (
+        <span key={provider}>
+          {index > 0 && (index === keyProviders.length - 1 ? " or " : ", ")}
+          <a href={url} target="_blank" rel="noreferrer" className={link}>{provider}</a>
+        </span>
+      ))}
+    </>
+  );
+}
 
 export function StartPanel({
   os,
@@ -54,12 +86,12 @@ export function StartPanel({
         <OsPicker os={os} onOsChange={onOsChange} />
       </div>
 
-      <div className="grid md:grid-cols-2 md:grid-rows-[repeat(8,auto)]">
+      <div className="grid md:grid-cols-2 lg:grid-cols-3">
         <section aria-labelledby="no-install-heading" className={column}>
-          <div>
-            <h3 id="no-install-heading" className="text-lg font-semibold text-primary">No setup</h3>
+          <div className="md:min-h-40 lg:min-h-32">
+            <h3 id="no-install-heading" className="text-lg font-semibold text-primary">{accessLabels["no-install"]}</h3>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              Nothing to install, no account, no API key. Copy one, paste it, press Enter and type your question. Press Ctrl+C to stop.
+              Nothing but a copy-paste line. No installation, no account, no API key. Copy one, paste it, press Enter and type your question. Press Ctrl+C to stop.
             </p>
           </div>
           {starters.map(({ modelId, company, hint, api }) => (
@@ -77,12 +109,33 @@ export function StartPanel({
           </p>
         </section>
 
-        <section aria-labelledby="install-heading" className={cn(column, "border-t md:border-l md:border-t-0")}>
-          <div>
-            <h3 id="install-heading" className="text-lg font-semibold text-primary">Install once</h3>
+        <section aria-labelledby="free-account-heading" className={cn(column, "border-t md:border-l md:border-t-0")}>
+          <div className="md:min-h-40 lg:min-h-32">
+            <h3 id="free-account-heading" className="text-lg font-semibold text-primary">{accessLabels["free-account"]}</h3>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              One step first: install Ollama to run models privately on your own computer, or{" "}
-              <a href="#api-key" className={link}>get a free API key</a> to use Groq.
+              Get a free API key from a provider, copy a command, then paste your key when the terminal asks. Nothing to install.
+            </p>
+          </div>
+          {keyedStarters.map(({ modelId, company, hint, api }) => (
+            <CommandBlock
+              key={modelId}
+              label={company}
+              hint={hint}
+              icon={<ProviderLogo provider={company} />}
+              command={supportsChat(api) ? chatCommand(api, os) : apiCommand(api, os)}
+              oneLine
+            />
+          ))}
+          <p className="text-xs leading-5 text-muted-foreground">
+            Get a key from <KeyProviderLinks />. <a href="#api-key" className={link}>See the three steps</a>.
+          </p>
+        </section>
+
+        <section aria-labelledby="install-heading" className={cn(column, "border-t md:col-span-2 lg:col-span-1 lg:border-l lg:border-t-0")}>
+          <div className="lg:min-h-32">
+            <h3 id="install-heading" className="text-lg font-semibold text-primary">{accessLabels.install}</h3>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">
+              Install Ollama once, then pull (download) a model and run it on your own computer. Local models need no API key.
             </p>
           </div>
           <CommandBlock
@@ -96,14 +149,14 @@ export function StartPanel({
             <CommandBlock
               key={starter.modelId}
               label={starter.company}
-              hint={"api" in starter ? starter.hint : `${starter.hint}, ${starter.ollama.size}`}
+              hint={`${starter.hint}, ${starter.ollama.size}`}
               icon={<ProviderLogo provider={starter.company} />}
-              command={"api" in starter ? chatCommand(starter.api, os) : `ollama run ${starter.ollama.model}`}
+              command={`ollama run ${starter.ollama.model}`}
               oneLine
             />
           ))}
           <p className="text-xs leading-5 text-muted-foreground">
-            Ollama models download the first time; type /bye to stop. Groq asks for your key; press Ctrl+C to stop.
+            The first run downloads the model; type /bye to stop. You can mix this with Free account: Ollama for local models, a free key for hosted ones.
             {os === "linux" && " If Ollama says it isn't running, type ollama serve in another terminal."}
           </p>
         </section>
@@ -112,34 +165,22 @@ export function StartPanel({
   );
 }
 
-const keyProviders = ["Groq", "Google AI Studio", "OpenRouter"].flatMap((provider) => {
-  const url = providerModels.find((model) => model.provider === provider && model.api?.keyUrl)?.api?.keyUrl;
-  return url ? [{ provider, url }] : [];
-});
-
 export function ApiKeyGuide({ onShowModels }: { onShowModels: (provider: string) => void }) {
   return (
     <section id="api-key" aria-labelledby="api-key-heading" className="mt-4 scroll-mt-6 rounded-lg border bg-card p-4 sm:p-5">
-      <h2 id="api-key-heading" className="text-base font-semibold">Install once: how to get a free API key</h2>
+      <h2 id="api-key-heading" className="text-base font-semibold">{accessLabels["free-account"]}: how to get a free API key</h2>
       <p className="mt-1 text-sm leading-6 text-muted-foreground">
-        An API key is like a password that lets your terminal use a service. Create it once, then paste it whenever a command asks.
+        An API key is like a password that lets your terminal use a service. Create it once, then paste it whenever a command asks. You do not need to install anything for this option.
       </p>
       <ol className="mt-4 grid gap-4 text-sm leading-6 text-muted-foreground md:grid-cols-3">
         <li>
-          <span className="font-semibold text-foreground">1. Sign up.</span> Open the key page of{" "}
-          {keyProviders.map(({ provider, url }, index) => (
-            <span key={provider}>
-              {index > 0 && (index === keyProviders.length - 1 ? " or " : ", ")}
-              <a href={url} target="_blank" rel="noreferrer" className={link}>{provider}</a>
-            </span>
-          ))}
-          .
+          <span className="font-semibold text-foreground">1. Sign up.</span> Open the key page of <KeyProviderLinks />.
         </li>
         <li>
           <span className="font-semibold text-foreground">2. Create the key.</span> Choose the button to create an API key, then copy it. Keep it to yourself.
         </li>
         <li>
-          <span className="font-semibold text-foreground">3. Paste it when asked.</span> Open Commands on a model and copy its chat line. It asks for your key.
+          <span className="font-semibold text-foreground">3. Paste it when asked.</span> Copy a model's chat line, paste it into your terminal, then paste your key when asked.
           <span className="mt-1 flex flex-wrap gap-x-4">
             {keyProviders.map(({ provider }) => (
               <Button key={provider} variant="link" size="sm" className="h-7 px-0" onClick={() => onShowModels(provider)}>

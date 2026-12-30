@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ProviderLogo } from "@/components/provider-logo";
 import { Button } from "@/components/ui/button";
 import { ollamaInstallCommand, type OperatingSystem } from "@/lib/commands";
+import { accessLabels } from "@/lib/models";
 import { cn } from "@/lib/utils";
 
 interface Line {
@@ -73,8 +74,8 @@ function scenesFor(os: OperatingSystem): Scene[] {
 
   return [
     {
-      name: "No setup",
-      note: "A real conversation with Kilo Gateway. No installation, no account, no key.",
+      name: accessLabels["no-install"],
+      note: "Nothing but a copy-paste line. A real conversation with Kilo Gateway: no installation, no account, no key.",
       steps: [
         { title: `Open ${terminal}`, picture: openTerminal[os] },
         {
@@ -114,8 +115,8 @@ function scenesFor(os: OperatingSystem): Scene[] {
       ],
     },
     {
-      name: "Install once: free key",
-      note: "The key and the website drawings are examples. The answer is real, from the same open model (GPT-OSS 120B) on another service.",
+      name: accessLabels["free-account"],
+      note: "Get a free API key from Groq, then paste it into the terminal. Nothing is installed. The key and website drawings are examples; the answer is real, from the same open model on another service.",
       steps: [
         {
           title: "Sign up on Groq's website",
@@ -162,8 +163,8 @@ function scenesFor(os: OperatingSystem): Scene[] {
       ],
     },
     {
-      name: "Install once: Ollama",
-      note: "A real conversation with Llama 3.2. While installing, your computer may ask for its password; nothing shows as you type it.",
+      name: accessLabels.install,
+      note: "Install Ollama, pull a model and run it on your computer. A real conversation with Llama 3.2. You can mix this with Free account: local models with Ollama, hosted models with a key.",
       steps: [
         { title: `Open ${terminal}`, picture: openTerminal[os] },
         {
@@ -183,17 +184,18 @@ function scenesFor(os: OperatingSystem): Scene[] {
           ],
         },
         {
-          title: "Start a model (2 GB, once)",
+          title: "Pull the model (2 GB, once)",
           lines: [
-            { kind: "paste", prompt: shell, text: "ollama run llama3.2" },
+            { kind: "paste", prompt: shell, text: "ollama pull llama3.2" },
             { kind: "output", text: "pulling manifest" },
             { kind: "output", text: "pulling dde5aa3fc5ff: 100% 2.0 GB" },
             { kind: "output", text: "success" },
           ],
         },
         {
-          title: "Type your questions",
+          title: "Run it and type your questions",
           lines: [
+            { kind: "paste", prompt: shell, text: "ollama run llama3.2" },
             { kind: "type", prompt: ">>>", text: "I have eggs, rice and tomatoes. What can I cook? One short sentence." },
             { kind: "answer", text: "You can make a simple Fried Rice with Tomatoes and scrambled eggs." },
             { kind: "type", prompt: ">>>", text: "How long does it take? One short sentence." },

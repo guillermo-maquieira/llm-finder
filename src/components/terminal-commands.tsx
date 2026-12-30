@@ -14,7 +14,7 @@ import {
   supportsChat,
   type OperatingSystem,
 } from "@/lib/commands";
-import type { ModelEntry } from "@/lib/models";
+import { accessLabels, type ModelEntry } from "@/lib/models";
 import { cn } from "@/lib/utils";
 
 interface OsPickerProps {
@@ -122,10 +122,10 @@ export function ModelCommands({
   const { ollama, api, cli } = model;
   const chat = api !== undefined && supportsChat(api);
   const apiTitle = !api?.keyEnv
-    ? "No setup"
+    ? accessLabels["no-install"]
     : model.access === "paid"
       ? "Paid API key"
-      : "Install once (free API key)";
+      : `${accessLabels["free-account"]} (API key)`;
   const singleQuestion = api && (
     <>
       <CommandBlock label="Ask one question" command={apiCommand(api, os)} />
@@ -207,9 +207,9 @@ export function ModelCommands({
           </section>
         )}
 
-        <section className="min-w-0 space-y-3" aria-label="Install once (Ollama)">
+        <section className="min-w-0 space-y-3" aria-label={`${accessLabels.install} (Ollama)`}>
           <div>
-            <h4 className="text-sm font-semibold">Install once (Ollama)</h4>
+            <h4 className="text-sm font-semibold">{accessLabels.install} (Ollama)</h4>
             <p className="mt-1 text-sm text-muted-foreground">
               {ollama
                 ? ollama.alternativeName

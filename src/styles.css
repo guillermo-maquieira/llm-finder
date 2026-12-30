@@ -46,6 +46,9 @@
   --color-local-free: var(--local-free);
   --color-local-free-foreground: var(--local-free-foreground);
   --color-local-free-border: var(--local-free-border);
+  --color-account-free: var(--account-free);
+  --color-account-free-foreground: var(--account-free-foreground);
+  --color-account-free-border: var(--account-free-border);
   --color-paid-only: var(--paid-only);
   --color-paid-only-foreground: var(--paid-only-foreground);
   --color-paid-only-border: var(--paid-only-border);
@@ -97,6 +100,9 @@
   --local-free: oklch(0.27 0.055 240);
   --local-free-foreground: oklch(0.85 0.09 230);
   --local-free-border: oklch(0.46 0.09 240);
+  --account-free: oklch(0.27 0.055 85);
+  --account-free-foreground: oklch(0.88 0.14 85);
+  --account-free-border: oklch(0.47 0.11 85);
   --paid-only: oklch(0.25 0.006 155);
   --paid-only-foreground: oklch(0.76 0.01 150);
   --paid-only-border: oklch(0.4 0.01 155);
