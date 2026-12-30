@@ -7,7 +7,7 @@
 //   cli     the provider has its own terminal app
 
 /** The two choices in the "Access types" filter. */
-export const freeAccessTypes = ["online", "local"] as const;
+export const freeAccessTypes = ["no-install", "install"] as const;
 /** "paid" is not a filter choice: the "Free only" switch shows or hides it. */
 export type AccessType = (typeof freeAccessTypes)[number] | "paid";
 
@@ -53,16 +53,16 @@ export interface ModelEntry {
 }
 
 export const accessLabels: Record<AccessType, string> = {
-  online: "Free online",
-  local: "Free on your computer",
+  "no-install": "Without installation",
+  install: "With installation",
   paid: "Paid",
 };
 
 export const accessDescriptions: Record<AccessType, string> = {
-  online:
-    "The model runs on the provider's servers and you send it questions from your terminal, through an API or the provider's own terminal app. Works on any computer, but needs internet and has usage limits. Some need a free key; others need nothing.",
-  local:
-    "You download the model once with a tool such as Ollama and it runs on your own machine. No key, no usage limits, works offline, and your questions stay with you. Speed depends on your computer.",
+  "no-install":
+    "Copy one line, paste it in your terminal and start asking. The model runs on the provider's servers, so you need internet and there are usage limits. Models marked “No key” need nothing else; those marked “Free key” ask you for a key you get by signing up.",
+  install:
+    "You first install a free tool, also with one line. Ollama and LM Studio then download a model that runs on your own computer: private, offline and without usage limits. OpenCode and Mistral Vibe are terminal apps that still use the internet.",
   paid: "The provider charges for use, so you need credit or a payment method first.",
 };
 
@@ -89,8 +89,9 @@ export const providerDescriptions: Record<string, string> = {
   Cohere: "Maker of the Command models. Its free trial key is for testing only.",
   NVIDIA: "The chip maker also hosts open models that you can try free with a key.",
   "Z.ai": "The company behind the GLM models. One of its smaller models is free.",
-  OVHcloud: "European cloud company. You can use its open models without a key or an account.",
   "Kilo Gateway": "Sends your question to a free model it picks for you. No key or account.",
+  TensorNet: "A small project linked to the FLOP cryptocurrency network that hosts a Qwen model. No key or account, and you don't need any crypto.",
+  "AI Horde": "Volunteers lend their computers to run open models. No key or account, but answers can take a minute.",
   Pollinations: "The quickest way to try AI from a terminal: one very short command, no key or account.",
   OpenCode: "A coding assistant that lives in your terminal and includes some free models.",
   Mistral: "French AI company. Its terminal app and downloadable models are free; its API is paid.",
@@ -109,14 +110,165 @@ export const providerDescriptions: Record<string, string> = {
   xAI: "The company behind Grok. Using it through the API is paid. Not the same as Groq.",
 };
 
+/**
+ * The copy-and-paste examples at the top of the page, one row each.
+ * Both lists should have the same length so the two columns line up
+ * (the "With installation" column starts with the Ollama row).
+ */
+export const noInstallStarters = [
+  { modelId: "kilo-auto-free", company: "Kilo Gateway", hint: "Best first try: picks a free model for you" },
+  { modelId: "tensornet-qwen", company: "Qwen", hint: "Chat and code: Qwen 3 14B, by TensorNet" },
+  { modelId: "kilo-nemotron", company: "NVIDIA", hint: "Long texts: Nemotron, by Kilo" },
+  { modelId: "kilo-solar", company: "Upstage", hint: "Everyday chat: Solar Mini, by Kilo" },
+  { modelId: "horde-gemma", company: "AI Horde", hint: "No fixed limit: Gemma 4. Can take a minute" },
+  { modelId: "pollinations-text", company: "Pollinations", hint: "One quick question: change the words at the end" },
+];
+
+/** One suggestion per use case, run with Ollama. */
+export const installStarters = [
+  { modelId: "google-gemma", company: "Google", hint: "Best for chat: Gemma 4" },
+  { modelId: "qwen-local", company: "Qwen", hint: "Best for coding: Qwen 3.5 4B" },
+  { modelId: "mistral-ministral", company: "Mistral", hint: "Best for long context: Ministral 3" },
+  { modelId: "meta-llama", company: "Meta", hint: "Best for speed: Llama 3.2" },
+  { modelId: "mistral-devstral", company: "Mistral", hint: "Coding on a powerful computer: Devstral" },
+];
+
 export const limitsCheckedOn = "30 December 2026";
 
 export const providerModels: ModelEntry[] = [
+  // No key and no installation: these stay first because they are the easiest to try.
+  {
+    id: "kilo-auto-free",
+    provider: "Kilo Gateway",
+    model: "Auto Free",
+    access: "no-install",
+    limits: "Up to 200 requests/hour, shared by Kilo's free models; it may pause you sooner",
+    bestFor: ["chat", "coding", "long-context"],
+    notes: "No key or sign-up. Chooses a free model; some may log what you send.",
+    api: {
+      url: "https://api.kilo.ai/api/gateway/chat/completions",
+      model: "kilo-auto/free",
+    },
+  },
+  {
+    id: "kilo-nemotron",
+    provider: "Kilo Gateway",
+    model: "Nemotron 3.5 Lightning",
+    access: "no-install",
+    limits: "Up to 200 requests/hour, shared by Kilo's free models; it may pause you sooner",
+    bestFor: ["chat", "long-context", "speed"],
+    notes: "NVIDIA model with a 1M-token context. No key or sign-up. Free Kilo models may log what you send.",
+    api: {
+      url: "https://api.kilo.ai/api/gateway/chat/completions",
+      model: "nvidia/nemotron-3.5-lightning:free",
+    },
+    ollama: {
+      model: "nemotron-3.5-lightning",
+      size: "19 GB or more",
+    },
+  },
+  {
+    id: "kilo-solar",
+    provider: "Kilo Gateway",
+    model: "Solar Mini 4.5",
+    access: "no-install",
+    limits: "Up to 200 requests/hour, shared by Kilo's free models; it may pause you sooner",
+    bestFor: ["chat"],
+    notes: "Compact model from Upstage. No key or sign-up. Free Kilo models may log what you send.",
+    api: {
+      url: "https://api.kilo.ai/api/gateway/chat/completions",
+      model: "upstage/solar-mini-4-5-free",
+    },
+  },
+  {
+    id: "kilo-flint",
+    provider: "Kilo Gateway",
+    model: "Flint 1.1",
+    access: "no-install",
+    limits: "Up to 200 requests/hour, shared by Kilo's free models; it may pause you sooner",
+    bestFor: ["chat"],
+    notes: "Model from Recursive. No key or sign-up. Free Kilo models may log what you send.",
+    api: {
+      url: "https://api.kilo.ai/api/gateway/chat/completions",
+      model: "recursive/flint-v1.1:free",
+    },
+  },
+  {
+    id: "tensornet-qwen",
+    provider: "TensorNet",
+    model: "Qwen 3 14B",
+    access: "no-install",
+    limits: "6 requests/min",
+    bestFor: ["chat", "coding"],
+    notes: "No key or sign-up. Hosted by a small crypto-network project, so it may come and go.",
+    api: {
+      url: "https://api.tensornet.app/v1/chat/completions",
+      model: "qwen/qwen3-14b",
+    },
+    ollama: {
+      model: "qwen3:14b",
+      size: "9.3 GB",
+    },
+  },
+  {
+    id: "horde-gemma",
+    provider: "AI Horde",
+    model: "Gemma 4 E4B",
+    access: "no-install",
+    limits: "No fixed limit; you wait in a queue",
+    bestFor: ["chat"],
+    notes: "No key or sign-up. Runs on volunteers' computers, so never send anything private.",
+    api: {
+      url: "https://oai.aihorde.net/v1/chat/completions",
+      model: "koboldcpp/gemma-4-E4B-it",
+    },
+    ollama: {
+      model: "gemma4",
+      size: "9.6 GB",
+    },
+  },
+  {
+    id: "horde-llama",
+    provider: "AI Horde",
+    model: "Llama 3.2 3B",
+    access: "no-install",
+    limits: "No fixed limit; you wait in a queue",
+    bestFor: ["chat"],
+    notes: "No key or sign-up. Runs on volunteers' computers, so never send anything private.",
+    api: {
+      url: "https://oai.aihorde.net/v1/chat/completions",
+      model: "koboldcpp/Llama-3.2-3B-Instruct",
+    },
+    ollama: {
+      model: "llama3.2",
+      size: "2.0 GB",
+    },
+  },
+  {
+    id: "pollinations-text",
+    provider: "Pollinations",
+    model: "Nemotron 3.5 Lightning",
+    access: "no-install",
+    limits: "30 replies/day, one every 45 seconds",
+    bestFor: ["chat", "speed"],
+    notes: "No key or sign-up. The shortest command here, best for quick questions.",
+    api: {
+      url: "https://text.pollinations.ai/",
+      model: "nemotron-3.5-lightning",
+      format: "plain-url",
+    },
+    ollama: {
+      model: "nemotron-3.5-lightning",
+      size: "19 GB or more",
+    },
+  },
+
+  // Free with a key, installed tools, then paid.
   {
     id: "google-gemini-hydrogen",
     provider: "Google AI Studio",
     model: "Gemini 4 Hydrogen",
-    access: "online",
+    access: "no-install",
     limits: "Free tier; your exact quota is shown in AI Studio",
     bestFor: ["chat", "coding", "long-context"],
     notes: "1M-token context. Free-tier content may be used to improve Google products.",
@@ -136,7 +288,7 @@ export const providerModels: ModelEntry[] = [
     id: "google-gemini-helium",
     provider: "Google AI Studio",
     model: "Gemini Helium",
-    access: "online",
+    access: "no-install",
     limits: "Free tier; your exact quota is shown in AI Studio",
     bestFor: ["chat", "coding", "long-context"],
     notes: "Strong everyday model with adjustable thinking. Free-tier content may be used to improve Google products.",
@@ -156,7 +308,7 @@ export const providerModels: ModelEntry[] = [
     id: "google-gemini-flash-lite",
     provider: "Google AI Studio",
     model: "Gemini 3.5 Flash-Lite",
-    access: "online",
+    access: "no-install",
     limits: "Free tier; your exact quota is shown in AI Studio",
     bestFor: ["chat", "long-context", "speed"],
     notes: "Google's fastest general model, suited to summaries and translation.",
@@ -176,7 +328,7 @@ export const providerModels: ModelEntry[] = [
     id: "openrouter-free-router",
     provider: "OpenRouter",
     model: "Free models router",
-    access: "online",
+    access: "no-install",
     limits: "20 requests/min, 50/day (1,000/day after buying $10 credit)",
     bestFor: ["chat", "coding"],
     notes: "Picks an available free model for you, so the command keeps working as the list changes.",
@@ -191,7 +343,7 @@ export const providerModels: ModelEntry[] = [
     id: "openrouter-gemma",
     provider: "OpenRouter",
     model: "Gemma 4 31B (free)",
-    access: "online",
+    access: "no-install",
     limits: "20 requests/min, 50/day (1,000/day after buying $10 credit)",
     bestFor: ["chat", "long-context"],
     notes: "Open Google model with a 262K-token context.",
@@ -210,7 +362,7 @@ export const providerModels: ModelEntry[] = [
     id: "openrouter-glm",
     provider: "OpenRouter",
     model: "GLM-5.3 (free)",
-    access: "online",
+    access: "no-install",
     limits: "20 requests/min, 50/day (1,000/day after buying $10 credit)",
     bestFor: ["chat", "coding", "long-context"],
     notes: "1M-token context. Free listings can be withdrawn at any time.",
@@ -225,7 +377,7 @@ export const providerModels: ModelEntry[] = [
     id: "groq-gpt-oss-120b",
     provider: "Groq",
     model: "GPT-OSS 120B",
-    access: "online",
+    access: "no-install",
     limits: "10 requests/min, 100/day, 200K tokens/day",
     bestFor: ["chat", "coding", "speed"],
     notes: "Very fast hosting of an open OpenAI model. Running it yourself needs a workstation.",
@@ -244,7 +396,7 @@ export const providerModels: ModelEntry[] = [
     id: "groq-gpt-oss-20b",
     provider: "Groq",
     model: "GPT-OSS 20B",
-    access: "online",
+    access: "no-install",
     limits: "10 requests/min, 100/day, 200K tokens/day",
     bestFor: ["chat", "speed"],
     notes: "The lighter GPT-OSS model, also practical on a good laptop.",
@@ -263,7 +415,7 @@ export const providerModels: ModelEntry[] = [
     id: "groq-qwen",
     provider: "Groq",
     model: "Qwen 3.8 27B",
-    access: "online",
+    access: "no-install",
     limits: "10 requests/min, 100/day, 200K tokens/day",
     bestFor: ["chat", "coding", "speed"],
     notes: "Reads images as well as text.",
@@ -282,7 +434,7 @@ export const providerModels: ModelEntry[] = [
     id: "cloudflare-gpt-oss",
     provider: "Cloudflare Workers AI",
     model: "GPT-OSS 20B",
-    access: "online",
+    access: "no-install",
     limits: "10,000 Neurons/day, shared across models",
     bestFor: ["chat", "speed"],
     notes: "Needs your account ID and an API token. Some newer models require a paid plan.",
@@ -302,7 +454,7 @@ export const providerModels: ModelEntry[] = [
     id: "cloudflare-llama",
     provider: "Cloudflare Workers AI",
     model: "Llama 3.3 70B Fast",
-    access: "online",
+    access: "no-install",
     limits: "10,000 Neurons/day, shared across models",
     bestFor: ["chat", "coding"],
     notes: "Needs your account ID and an API token.",
@@ -322,7 +474,7 @@ export const providerModels: ModelEntry[] = [
     id: "cohere-command-a-plus",
     provider: "Cohere",
     model: "Command A+",
-    access: "online",
+    access: "no-install",
     limits: "20 requests/min, 1,000 calls/month",
     bestFor: ["chat"],
     notes: "Free trial key for evaluation, not for production or commercial use.",
@@ -342,7 +494,7 @@ export const providerModels: ModelEntry[] = [
     id: "cohere-north-mini-code",
     provider: "Cohere",
     model: "North Mini Code",
-    access: "online",
+    access: "no-install",
     limits: "20 requests/min, 1,000 calls/month on a trial key",
     bestFor: ["coding", "speed"],
     notes: "Small coding model from Cohere. Trial keys are for evaluation only.",
@@ -357,7 +509,7 @@ export const providerModels: ModelEntry[] = [
     id: "nvidia-nemotron",
     provider: "NVIDIA",
     model: "Nemotron 3.5 Lightning",
-    access: "online",
+    access: "no-install",
     limits: "Up to 40 requests/min for most models",
     bestFor: ["chat", "long-context", "speed"],
     notes: "Free for prototyping, not production. Open model with a 1M-token context.",
@@ -376,7 +528,7 @@ export const providerModels: ModelEntry[] = [
     id: "nvidia-glm-flash",
     provider: "NVIDIA",
     model: "GLM-5.3-Flash",
-    access: "online",
+    access: "no-install",
     limits: "Up to 40 requests/min for most models",
     bestFor: ["chat", "coding", "long-context"],
     notes: "Hosted by NVIDIA for free prototyping, not production.",
@@ -391,7 +543,7 @@ export const providerModels: ModelEntry[] = [
     id: "zai-glm-flash",
     provider: "Z.ai",
     model: "GLM-4.7-Flash",
-    access: "online",
+    access: "no-install",
     limits: "Free of charge; no token cap published",
     bestFor: ["chat", "coding"],
     notes: "Listed as free for both input and output. Newer GLM models are paid.",
@@ -407,75 +559,10 @@ export const providerModels: ModelEntry[] = [
     },
   },
   {
-    id: "ovh-gpt-oss",
-    provider: "OVHcloud",
-    model: "GPT-OSS 120B",
-    access: "online",
-    limits: "2 requests/min per model without an account",
-    bestFor: ["chat", "coding"],
-    notes: "No key or sign-up. Hosted in Europe.",
-    api: {
-      url: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
-      model: "gpt-oss-120b",
-    },
-    ollama: {
-      model: "gpt-oss:120b",
-      size: "65 GB",
-    },
-  },
-  {
-    id: "ovh-qwen",
-    provider: "OVHcloud",
-    model: "Qwen 3.8 27B",
-    access: "online",
-    limits: "2 requests/min per model without an account",
-    bestFor: ["chat", "coding", "long-context"],
-    notes: "No key or sign-up. 262K-token context.",
-    api: {
-      url: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
-      model: "Qwen3.8-27B",
-    },
-    ollama: {
-      model: "qwen3.8:27b",
-      size: "18 GB",
-    },
-  },
-  {
-    id: "kilo-auto-free",
-    provider: "Kilo Gateway",
-    model: "Auto Free",
-    access: "online",
-    limits: "200 requests/hour per IP address",
-    bestFor: ["chat", "coding", "long-context"],
-    notes: "No key or sign-up. Chooses a free model; some may log what you send.",
-    api: {
-      url: "https://api.kilo.ai/api/gateway/chat/completions",
-      model: "kilo-auto/free",
-    },
-  },
-  {
-    id: "pollinations-text",
-    provider: "Pollinations",
-    model: "Nemotron 3.5 Lightning",
-    access: "online",
-    limits: "30 replies/day, one every 45 seconds",
-    bestFor: ["chat", "speed"],
-    notes: "No key or sign-up. The shortest command here, best for quick questions.",
-    api: {
-      url: "https://text.pollinations.ai/",
-      model: "nemotron-3.5-lightning",
-      format: "plain-url",
-    },
-    ollama: {
-      model: "nemotron-3.5-lightning",
-      size: "19 GB or more",
-    },
-  },
-  {
     id: "opencode-free",
     provider: "OpenCode",
     model: "Big Pickle & other free models",
-    access: "online",
+    access: "install",
     limits: "Daily allowance; exact number not published",
     bestFor: ["coding"],
     notes: "Coding assistant for the terminal. No account needed for its free models, which may use your data to improve.",
@@ -520,7 +607,7 @@ export const providerModels: ModelEntry[] = [
     id: "mistral-vibe",
     provider: "Mistral",
     model: "Vibe (formerly Le Chat)",
-    access: "online",
+    access: "install",
     limits: "Limited messages and coding sessions; no free API",
     bestFor: ["chat", "coding"],
     notes: "Free app with its own terminal version. A Mistral account is required.",
@@ -586,7 +673,7 @@ export const providerModels: ModelEntry[] = [
     id: "ollama-library",
     provider: "Ollama",
     model: "Open model library",
-    access: "local",
+    access: "install",
     limits: "Your hardware only; no usage caps",
     bestFor: ["chat", "coding", "speed"],
     notes: "Runs open models privately and offline once downloaded. Starts here with a small 2 GB model.",
@@ -599,7 +686,7 @@ export const providerModels: ModelEntry[] = [
     id: "lm-studio",
     provider: "LM Studio",
     model: "Open model library",
-    access: "local",
+    access: "install",
     limits: "Your hardware only; no usage caps",
     bestFor: ["chat", "coding"],
     notes: "Desktop app that also installs as a terminal-only tool. You pick a model from its suggestions.",
@@ -632,7 +719,7 @@ export const providerModels: ModelEntry[] = [
     id: "google-gemma",
     provider: "Google",
     model: "Gemma 4",
-    access: "local",
+    access: "install",
     limits: "Your hardware only; no usage caps",
     bestFor: ["chat", "long-context"],
     notes: "Understands text and images. A good first choice for a recent laptop.",
@@ -645,7 +732,7 @@ export const providerModels: ModelEntry[] = [
     id: "meta-llama",
     provider: "Meta",
     model: "Llama 3.2 3B",
-    access: "local",
+    access: "install",
     limits: "Your hardware only; no usage caps",
     bestFor: ["chat", "speed"],
     notes: "Small enough for most computers.",
@@ -658,7 +745,7 @@ export const providerModels: ModelEntry[] = [
     id: "qwen-local",
     provider: "Qwen",
     model: "Qwen 3.5 4B",
-    access: "local",
+    access: "install",
     limits: "Your hardware only; no usage caps",
     bestFor: ["chat", "coding", "long-context"],
     notes: "Compact model that reads images, with a 256K-token context.",
@@ -671,7 +758,7 @@ export const providerModels: ModelEntry[] = [
     id: "openai-gpt-oss",
     provider: "OpenAI",
     model: "GPT-OSS 20B",
-    access: "local",
+    access: "install",
     limits: "Your hardware only; no usage caps",
     bestFor: ["chat", "coding"],
     notes: "OpenAI's open model, free to run on your own computer.",
@@ -684,7 +771,7 @@ export const providerModels: ModelEntry[] = [
     id: "mistral-ministral",
     provider: "Mistral",
     model: "Ministral 3 8B",
-    access: "local",
+    access: "install",
     limits: "Your hardware only; no usage caps",
     bestFor: ["chat", "long-context"],
     notes: "Reads images, with a 256K-token context.",
@@ -697,7 +784,7 @@ export const providerModels: ModelEntry[] = [
     id: "mistral-devstral",
     provider: "Mistral",
     model: "Devstral Small 2",
-    access: "local",
+    access: "install",
     limits: "Your hardware only; no usage caps",
     bestFor: ["coding", "long-context"],
     notes: "Built for coding tasks across several files.",
@@ -710,7 +797,7 @@ export const providerModels: ModelEntry[] = [
     id: "deepseek-r1",
     provider: "DeepSeek",
     model: "DeepSeek-R1 8B",
-    access: "local",
+    access: "install",
     limits: "Your hardware only; no usage caps",
     bestFor: ["chat", "coding"],
     notes: "Shows its reasoning before it answers.",
@@ -723,7 +810,7 @@ export const providerModels: ModelEntry[] = [
     id: "microsoft-phi",
     provider: "Microsoft",
     model: "Phi-4-mini",
-    access: "local",
+    access: "install",
     limits: "Your hardware only; no usage caps",
     bestFor: ["chat", "speed"],
     notes: "Lightweight model for modest hardware.",
@@ -736,7 +823,7 @@ export const providerModels: ModelEntry[] = [
     id: "ibm-granite",
     provider: "IBM",
     model: "Granite 4",
-    access: "local",
+    access: "install",
     limits: "Your hardware only; no usage caps",
     bestFor: ["chat", "speed"],
     notes: "Small model with a 128K-token context.",
@@ -749,7 +836,7 @@ export const providerModels: ModelEntry[] = [
     id: "hugging-face-local",
     provider: "Hugging Face",
     model: "Community GGUF models",
-    access: "local",
+    access: "install",
     limits: "Your hardware only; no usage caps",
     bestFor: ["chat", "coding"],
     notes: "Ollama can run GGUF models straight from Hugging Face. Swap in any repository name.",

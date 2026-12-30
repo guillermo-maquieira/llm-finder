@@ -1,18 +1,21 @@
 import { Check, Copy } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   apiCommand,
+  chatCommand,
   isOperatingSystem,
   needsJq,
   ollamaSteps,
   operatingSystems,
   osLabels,
+  supportsChat,
   type OperatingSystem,
 } from "@/lib/commands";
 import type { ModelEntry } from "@/lib/models";
+import { cn } from "@/lib/utils";
 
 interface OsPickerProps {
   os: OperatingSystem;
@@ -43,7 +46,20 @@ export function OsPicker({ os, onOsChange }: OsPickerProps) {
   );
 }
 
-export function CommandBlock({ label, command }: { label: string; command: string }) {
+export function CommandBlock({
+  label,
+  command,
+  hint,
+  icon,
+  oneLine = false,
+}: {
+  label: string;
+  command: string;
+  hint?: string;
+  icon?: ReactNode;
+  /** Keeps a long command on one line that scrolls sideways. */
+  oneLine?: boolean;
+}) {
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -61,15 +77,21 @@ export function CommandBlock({ label, command }: { label: string; command: strin
   };
 
   return (
-    <div className="min-w-0">
+    <div className="flex min-w-0 flex-col justify-between">
       <div className="mb-1.5 flex items-center justify-between gap-3">
-        <p className="min-w-0 text-xs font-medium text-muted-foreground">{label}</p>
+        <div className="flex min-w-0 items-center gap-3">
+          {icon}
+          <div className="min-w-0">
+            <p className={cn("text-xs font-medium text-muted-foreground", hint && "text-sm font-semibold text-foreground")}>{label}</p>
+            {hint && <p className="text-xs leading-5 text-muted-foreground">{hint}</p>}
+          </div>
+        </div>
         <Button
-          variant="ghost"
+          variant={hint ? "default" : "ghost"}
           size="sm"
           className="h-7 shrink-0 gap-1.5 px-2 text-xs"
           onClick={() => void copy()}
-          aria-label={`Copy command: ${label}`}
+          aria-label={`Copy command: ${hint ? `${label}, ${hint}` : label}`}
         >
           {status === "copied" ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
           <span aria-live="polite">
@@ -77,7 +99,14 @@ export function CommandBlock({ label, command }: { label: string; command: strin
           </span>
         </Button>
       </div>
-      <pre className="whitespace-pre-wrap rounded-md border bg-terminal px-3.5 py-3 font-mono text-xs leading-5 text-terminal-foreground [overflow-wrap:anywhere]">
+      <pre
+        tabIndex={oneLine ? 0 : undefined}
+        aria-label={oneLine ? `Command: ${label}` : undefined}
+        className={cn(
+          "rounded-md border bg-terminal px-3.5 font-mono text-xs leading-5 text-terminal-foreground",
+          oneLine ? "overflow-x-auto whitespace-pre py-2 [scrollbar-width:none]" : "whitespace-pre-wrap py-3 [overflow-wrap:anywhere]",
+        )}
+      >
         <span className="select-none text-muted-foreground" aria-hidden="true">$ </span>
         <code>{command}</code>
       </pre>
@@ -91,6 +120,22 @@ export function ModelCommands({
   onOsChange,
 }: OsPickerProps & { model: ModelEntry }) {
   const { ollama, api, cli } = model;
+  const chat = api !== undefined && supportsChat(api);
+  const singleQuestion = api && (
+    <>
+      <CommandBlock label="Ask one question" command={apiCommand(api, os)} />
+      {chat && api.keyEnv && <p className="text-xs leading-5 text-muted-foreground">Replace YOUR_KEY{api.accountEnv && " and YOUR_ACCOUNT_ID"} first.</p>}
+      {needsJq(api, os) && (
+        <p className="text-xs leading-5 text-muted-foreground">
+          Uses jq to show only the answer. If it is missing, run{" "}
+          <code className="font-mono text-foreground">
+            {os === "macos" ? "brew install jq" : "sudo apt install jq"}
+          </code>
+          {os === "linux" && " (Debian and Ubuntu)"}.
+        </p>
+      )}
+    </>
+  );
 
   return (
     <div className="space-y-5">
@@ -113,13 +158,13 @@ export function ModelCommands({
         )}
 
         {api && (
-          <section className="min-w-0 space-y-3" aria-label="Over the internet (API)">
+          <section className="min-w-0 space-y-3" aria-label="Without installation">
             <div>
-              <h4 className="text-sm font-semibold">Over the internet (API)</h4>
+              <h4 className="text-sm font-semibold">Without installation</h4>
               <p className="mt-1 text-sm text-muted-foreground">
                 {api.keyEnv ? (
                   <>
-                    Get a key once from{" "}
+                    Sign up at{" "}
                     <a
                       href={api.keyUrl}
                       target="_blank"
@@ -128,29 +173,38 @@ export function ModelCommands({
                     >
                       {model.provider}
                     </a>
-                    , then replace YOUR_KEY{api.accountEnv ? " and YOUR_ACCOUNT_ID" : ""}.
+                    , create an API key and copy it.{" "}
+                    {chat
+                      ? `The command asks for it${api.accountEnv ? ", and for your account ID" : ""}.`
+                      : "Then replace YOUR_KEY in the command."}
                   </>
                 ) : (
-                  "Nothing to install and no key needed. Paste it and go."
+                  "No key and no account. Paste it and go."
                 )}
               </p>
             </div>
-            <CommandBlock label="Ask a question" command={apiCommand(api, os)} />
-            {needsJq(api, os) && (
-              <p className="text-xs leading-5 text-muted-foreground">
-                Uses jq to show only the answer. If it is missing, run{" "}
-                <code className="font-mono text-foreground">
-                  {os === "macos" ? "brew install jq" : "sudo apt install jq"}
-                </code>
-                {os === "linux" && " (Debian and Ubuntu)"}.
-              </p>
+            {chat ? (
+              <>
+                <CommandBlock label="Start a chat" command={chatCommand(api, os)} />
+                <p className="text-xs leading-5 text-muted-foreground">
+                  Type a question and press Enter. Press Ctrl+C to stop.
+                </p>
+                <details>
+                  <summary className="cursor-pointer text-xs text-muted-foreground hover:text-primary">
+                    Advanced: one question, for scripts
+                  </summary>
+                  <div className="mt-3 space-y-3">{singleQuestion}</div>
+                </details>
+              </>
+            ) : (
+              singleQuestion
             )}
           </section>
         )}
 
-        <section className="min-w-0 space-y-3" aria-label="On your computer (Ollama)">
+        <section className="min-w-0 space-y-3" aria-label="With installation (Ollama)">
           <div>
-            <h4 className="text-sm font-semibold">On your computer (Ollama)</h4>
+            <h4 className="text-sm font-semibold">With installation (Ollama)</h4>
             <p className="mt-1 text-sm text-muted-foreground">
               {ollama
                 ? ollama.alternativeName
@@ -158,7 +212,7 @@ export function ModelCommands({
                   : `Free and private. ${ollama.size} download; plan for at least that much free memory.`
                 : cli
                   ? "Not needed here. Use the terminal app above."
-                  : `No local Ollama version of ${model.model} is listed here. Use the API instead.`}
+                  : `No local Ollama version of ${model.model} is listed here. Use it without installation instead.`}
             </p>
           </div>
           {ollama && ollamaSteps(ollama, os).map((step) => <CommandBlock key={step.label} {...step} />)}

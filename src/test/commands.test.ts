@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import {
   apiCommand,
+  chatCommand,
   detectOperatingSystem,
   hasTerminalOption,
   ollamaSteps,
   operatingSystems,
+  supportsChat,
 } from "@/lib/commands";
-import { providerDescriptions, providerModels, providers } from "@/lib/models";
+import { installStarters, noInstallStarters, providerDescriptions, providerModels, providers, useCases } from "@/lib/models";
 import { providerLogos } from "@/lib/provider-logos";
 
 describe("terminal commands", () => {
@@ -42,6 +44,24 @@ describe("terminal commands", () => {
     expect(apiCommand({ ...base, keyEnv: "DEMO_KEY" }, "windows")).toContain('$env:DEMO_KEY="YOUR_KEY"');
   });
 
+  it("starts every no-install example without a key or an extra tool", () => {
+    for (const starter of noInstallStarters) {
+      const model = providerModels.find((entry) => entry.id === starter.modelId);
+      const api = model?.api;
+      expect(model?.access, starter.modelId).toBe("no-install");
+      if (!api) throw new Error(`${starter.modelId} has no API`);
+      expect(api.keyEnv, starter.modelId).toBeUndefined();
+      for (const os of operatingSystems) {
+        const command = supportsChat(api) ? chatCommand(api, os) : apiCommand(api, os);
+        expect(command, starter.modelId).not.toMatch(/\n|YOUR_|\bjq\b|API key/);
+      }
+    }
+  });
+
+  it("lists as without installation only models that work through an API", () => {
+    expect(providerModels.filter((model) => model.access === "no-install" && !model.api)).toEqual([]);
+  });
+
   it("recognises the visitor's system", () => {
     expect(detectOperatingSystem("Mozilla/5.0 (Windows NT 10.0; Win64)")).toBe("windows");
     expect(detectOperatingSystem("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)")).toBe("macos");
@@ -49,8 +69,17 @@ describe("terminal commands", () => {
   });
 });
 
+it("suggests a local model for every use case, lined up with the no-install column", () => {
+  const suggested = installStarters.map((starter) => providerModels.find((model) => model.id === starter.modelId));
+  expect(suggested.every((model) => model?.ollama)).toBe(true);
+  for (const useCase of useCases) expect(suggested.some((model) => model?.bestFor.includes(useCase)), useCase).toBe(true);
+  // One extra row installs Ollama.
+  expect(installStarters.length + 1).toBe(noInstallStarters.length);
+});
+
 it("has a logo for every company", () => {
-  expect(providers.filter((provider) => !providerLogos[provider])).toEqual([]);
+  const shown = [...providers, ...[...noInstallStarters, ...installStarters].map((starter) => starter.company)];
+  expect(shown.filter((company) => !providerLogos[company])).toEqual([]);
 });
 
 it("explains every company", () => {

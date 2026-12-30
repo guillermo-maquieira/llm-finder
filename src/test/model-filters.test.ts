@@ -8,7 +8,7 @@ const models: ModelEntry[] = [
     id: "free-coder",
     provider: "Provider A",
     model: "Code Model",
-    access: "online",
+    access: "no-install",
     limits: "Daily limits",
     bestFor: ["coding", "speed"],
     notes: "Fast hosted inference",
@@ -17,7 +17,7 @@ const models: ModelEntry[] = [
     id: "local-chat",
     provider: "Provider B",
     model: "Local Chat",
-    access: "local",
+    access: "install",
     limits: "Your hardware",
     bestFor: ["chat"],
     notes: "Runs on your computer",
@@ -45,7 +45,7 @@ describe("filterModels", () => {
     const result = filterModels(models, {
       ...defaults,
       provider: "Provider A",
-      access: "online",
+      access: "no-install",
       useCase: "coding",
     });
 

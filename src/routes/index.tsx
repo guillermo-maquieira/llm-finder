@@ -3,9 +3,11 @@ import { ChevronDown, Info, SearchX } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 
+import { ApiKeyGuide, StartPanel } from "@/components/start-panel";
 import { OptionGuide, SelectedOptions, type GuideFilter } from "@/components/option-guide";
 import { ProviderLogo } from "@/components/provider-logo";
-import { CommandBlock, ModelCommands, OsPicker } from "@/components/terminal-commands";
+import { TerminalDemo } from "@/components/terminal-demo";
+import { ModelCommands } from "@/components/terminal-commands";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -27,10 +29,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  apiCommand,
   detectOperatingSystem,
   isOperatingSystem,
-  ollamaInstallCommand,
   type OperatingSystem,
 } from "@/lib/commands";
 import { filterModels } from "@/lib/model-filters";
@@ -63,7 +63,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Compare free AI models and limits, then run them from your terminal with one-line commands for macOS, Linux and Windows.",
+          "Compare free AI models and limits, then chat with them from your terminal. Many need no key and no installation.",
       },
       { property: "og:title", content: "Free LLM Finder" },
       {
@@ -78,8 +78,8 @@ export const Route = createFileRoute("/")({
 });
 
 const accessBadgeStyles: Record<AccessType, string> = {
-  online: "border-free-online-border bg-free-online text-free-online-foreground",
-  local: "border-local-free-border bg-local-free text-local-free-foreground",
+  "no-install": "border-free-online-border bg-free-online text-free-online-foreground",
+  install: "border-local-free-border bg-local-free text-local-free-foreground",
   paid: "border-paid-only-border bg-paid-only text-paid-only-foreground",
 };
 
@@ -110,14 +110,18 @@ function UseCaseList({ model }: { model: ModelEntry }) {
 }
 
 function RunBadges({ model }: { model: ModelEntry }) {
+  const { api, ollama, cli } = model;
   const labels = [
-    model.ollama && (model.ollama.alternativeName ? `Ollama: ${model.ollama.alternativeName}` : "Ollama"),
-    model.api && (model.api.keyEnv ? "API" : "API, no key"),
-    model.cli && "Terminal app",
+    api?.keyEnv && (model.access === "paid" ? "API key" : "Free key"),
+    ollama && (ollama.alternativeName ? `Ollama: ${ollama.alternativeName}` : "Ollama"),
+    cli && "Terminal app",
   ].filter((label): label is string => Boolean(label));
 
   return (
     <div className="flex flex-wrap gap-1.5">
+      {api && !api.keyEnv && (
+        <span className="rounded-md bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground">No key</span>
+      )}
       {labels.map((label) => (
         <span key={label} className="rounded-md border px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
           {label}
@@ -154,8 +158,6 @@ function CommandsButton({
   );
 }
 
-const keylessApi = providerModels.find((model) => model.api?.format === "plain-url")?.api;
-
 function Index() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
@@ -166,17 +168,19 @@ function Index() {
   useEffect(() => setDetectedOs(detectOperatingSystem(navigator.userAgent)), []);
 
   const os = isOperatingSystem(search.os) ? search.os : detectedOs;
+  // Links saved before an access type was renamed show everything instead of nothing.
+  const access = freeAccessTypes.find((option) => option === search.access) ?? "all";
   const toggleModel = (id: string) => setOpenModelId((current) => (current === id ? null : id));
 
   const filteredModels = useMemo(
     () =>
       filterModels(providerModels, {
         provider: search.provider,
-        access: search.access,
+        access,
         useCase: search.useCase,
         freeOnly: search.freeOnly,
       }),
-    [search.provider, search.access, search.useCase, search.freeOnly],
+    [search.provider, access, search.useCase, search.freeOnly],
   );
 
   const freeProviders = providers.filter((provider) =>
@@ -185,7 +189,7 @@ function Index() {
   const visibleProviders = search.freeOnly ? freeProviders : providers;
   const hasActiveFilters =
     search.provider !== "all" ||
-    search.access !== "all" ||
+    access !== "all" ||
     search.useCase !== "all" ||
     !search.freeOnly;
 
@@ -256,28 +260,16 @@ function Index() {
       <section aria-labelledby="page-title" className="border-b bg-scanlines">
         <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 sm:py-14 lg:px-10">
           <h1 id="page-title" className="max-w-4xl text-balance text-3xl font-bold leading-tight tracking-tight text-primary sm:text-5xl">
-            Free AI, straight from your terminal
+            Straight from your terminal.
             <span className="ml-2 inline-block h-[0.8em] w-[0.5em] animate-cursor bg-primary align-baseline motion-reduce:animate-none" aria-hidden="true" />
           </h1>
-          <p className="mt-4 max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
-            Pick a model, copy one line, paste it. Use it online or keep it on your own computer.
+          <TerminalDemo os={os} />
+          <p className="mt-6 max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
+            Free AI you can talk to right now. Copy one line, paste it, and ask your first question.
           </p>
 
-          <div role="group" aria-labelledby="terminal-heading" className="mt-8 overflow-hidden rounded-lg border border-input bg-card">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted px-4 py-3 sm:px-4">
-              <h2 id="terminal-heading" className="text-sm font-semibold">
-                Try it now in {os === "windows" ? "PowerShell" : "Terminal"}
-              </h2>
-              <OsPicker os={os} onOsChange={changeOs} />
-            </div>
-            <div className="grid gap-5 p-4 sm:p-5 lg:grid-cols-3">
-              {keylessApi && (
-                <CommandBlock label="Free online: ask now, no key" command={apiCommand(keylessApi, os)} />
-              )}
-              <CommandBlock label="On your computer: 1. install Ollama" command={ollamaInstallCommand(os)} />
-              <CommandBlock label="2. Chat with a small 2 GB model" command="ollama run llama3.2" />
-            </div>
-          </div>
+          <StartPanel os={os} onOsChange={changeOs} />
+          <ApiKeyGuide onShowModels={(provider) => showOption("provider", provider)} />
         </div>
       </section>
 
@@ -321,7 +313,7 @@ function Index() {
               <Label htmlFor="access-filter" className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
                 Access types
               </Label>
-              <Select value={search.access} onValueChange={(access) => updateFilters({ access })}>
+              <Select value={access} onValueChange={(access) => updateFilters({ access })}>
                 <SelectTrigger id="access-filter" className="h-11 w-full rounded-lg bg-card">
                   <SelectValue placeholder="All access types" />
                 </SelectTrigger>
@@ -365,7 +357,7 @@ function Index() {
               </div>
             </div>
           </div>
-          <SelectedOptions provider={search.provider} access={search.access} useCase={search.useCase} />
+          <SelectedOptions provider={search.provider} access={access} useCase={search.useCase} />
         </section>
 
         <section aria-labelledby="directory-heading" className="mt-8">

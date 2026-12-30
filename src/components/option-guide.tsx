@@ -106,7 +106,7 @@ export function OptionGuide({ onShow }: { onShow: (filter: GuideFilter, value: s
     <section id="guide" aria-labelledby="guide-heading" className="mt-16 scroll-mt-6 border-t pt-10">
       <h2 id="guide-heading" className="text-xl font-semibold text-primary">What every option means</h2>
 
-      <GuideSection id="guide-access" title="Access types" intro="Where the model runs. Both are free and both work from the terminal.">
+      <GuideSection id="guide-access" title="Access types" intro="What you need before you start. Both are free and both work from the terminal.">
         <ul className="grid gap-3 md:grid-cols-2 [&>li]:rounded-lg [&>li]:border">
           {freeAccessTypes.map((access) => (
             <GuideEntry

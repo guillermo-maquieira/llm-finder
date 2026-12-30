@@ -1,3 +1,4 @@
+import aihorde from "@/assets/logos/aihorde.png";
 import anthropic from "@/assets/logos/anthropic.svg";
 import cerebras from "@/assets/logos/cerebras.svg";
 import cloudflare from "@/assets/logos/cloudflare.svg";
@@ -17,14 +18,16 @@ import ollama from "@/assets/logos/ollama.svg";
 import openai from "@/assets/logos/openai.svg";
 import opencode from "@/assets/logos/opencode.svg";
 import openrouter from "@/assets/logos/openrouter.svg";
-import ovhcloud from "@/assets/logos/ovhcloud.svg";
 import pollinations from "@/assets/logos/pollinations.svg";
 import qwen from "@/assets/logos/qwen.svg";
+import tensornet from "@/assets/logos/tensornet.svg";
+import upstage from "@/assets/logos/upstage.svg";
 import xai from "@/assets/logos/xai.svg";
 import zai from "@/assets/logos/zai.svg";
 
 /** Keys match the provider names in models.ts. A provider without a logo shows its initial. */
 export const providerLogos: Record<string, string> = {
+  "AI Horde": aihorde,
   Anthropic: anthropic,
   Cerebras: cerebras,
   "Cloudflare Workers AI": cloudflare,
@@ -45,9 +48,10 @@ export const providerLogos: Record<string, string> = {
   OpenAI: openai,
   OpenCode: opencode,
   OpenRouter: openrouter,
-  OVHcloud: ovhcloud,
   Pollinations: pollinations,
   Qwen: qwen,
+  TensorNet: tensornet,
+  Upstage: upstage,
   xAI: xai,
   "Z.ai": zai,
 };
