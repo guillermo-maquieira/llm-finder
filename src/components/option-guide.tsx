@@ -93,7 +93,7 @@ function GuideEntry({
 
 function GuideSection({ id, title, intro, children }: { id: string; title: string; intro: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="mt-10">
+    <section aria-labelledby={id} className="mt-10 scroll-mt-6">
       <h3 id={id} className="text-lg font-semibold">{title}</h3>
       <p className="mb-4 mt-1 text-sm leading-6 text-muted-foreground">{intro}</p>
       {children}

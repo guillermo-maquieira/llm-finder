@@ -254,8 +254,9 @@ function Index() {
           <nav aria-label="Page sections" className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted-foreground sm:gap-x-5 sm:text-sm lg:gap-x-6">
             <a href="#terminal" className="shrink-0 whitespace-nowrap hover:text-primary">Try it now in {os === "windows" ? "PowerShell" : "Terminal"}</a>
             <a href="#models" className="shrink-0 whitespace-nowrap hover:text-primary">Choose your model</a>
-            <a href="#directory" className="shrink-0 whitespace-nowrap hover:text-primary">Matching models</a>
             <a href="#guide" className="shrink-0 whitespace-nowrap hover:text-primary">What every option means</a>
+            <a href="#guide-use-cases" className="shrink-0 whitespace-nowrap hover:text-primary">Best for</a>
+            <a href="#guide-providers" className="shrink-0 whitespace-nowrap hover:text-primary">Providers</a>
           </nav>
         </div>
       </header>
