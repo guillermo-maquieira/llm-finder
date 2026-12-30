@@ -3,7 +3,7 @@ import { ChevronDown, Info, SearchX } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 
-import { ApiKeyGuide, StartPanel } from "@/components/start-panel";
+import { StartPanel } from "@/components/start-panel";
 import { OptionGuide, SelectedOptions, type GuideFilter } from "@/components/option-guide";
 import { ProviderLogo } from "@/components/provider-logo";
 import { TerminalDemo } from "@/components/terminal-demo";
@@ -269,8 +269,7 @@ function Index() {
             Free AI you can talk to right now. Copy one line, paste it, and ask your first question.
           </p>
 
-          <StartPanel os={os} onOsChange={changeOs} />
-          <ApiKeyGuide onShowModels={(provider) => showOption("provider", provider)} />
+          <StartPanel os={os} onOsChange={changeOs} onShowModels={(provider) => showOption("provider", provider)} />
         </div>
       </section>
 

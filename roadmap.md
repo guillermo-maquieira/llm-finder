@@ -4,3 +4,4 @@
 - [x] Verify the three filters, simulations and layouts at desktop, tablet and phone sizes
 - [x] Align the copy-paste lines across the three start columns
 - [x] Move the API key explanation to sit as the Free account subtitle
+- [x] Move the API key steps into the Free account column and remove the separate section

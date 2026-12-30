@@ -46,8 +46,11 @@ const localStarters = installStarters.flatMap((starter): LocalStarter[] => {
   return ollama ? [{ ...starter, ollama }] : [];
 });
 
-/** Every column shares one row grid, so the copy-paste lines line up. */
-const maxRows = Math.max(starters.length, keyedStarters.length, localStarters.length) + 2;
+/**
+ * Every column shares one row grid, so the copy-paste lines line up.
+ * No setup and Install once add an intro and a note. Free account adds an intro and the key steps, which take two rows.
+ */
+const maxRows = Math.max(starters.length + 2, keyedStarters.length + 3, localStarters.length + 3);
 
 const keyProviders = providerModels
   .flatMap((model) => {
@@ -75,9 +78,11 @@ function KeyProviderLinks() {
 export function StartPanel({
   os,
   onOsChange,
+  onShowModels,
 }: {
   os: OperatingSystem;
   onOsChange: (os: OperatingSystem) => void;
+  onShowModels: (provider: string) => void;
 }) {
   return (
     <div role="group" aria-labelledby="terminal-heading" className="mt-8 overflow-hidden rounded-lg border border-input bg-card">
@@ -118,11 +123,32 @@ export function StartPanel({
         </section>
 
         <section aria-labelledby="free-account-heading" className={cn(column, "border-t md:border-l md:border-t-0")}>
-          <div className="md:min-h-40 lg:min-h-32">
+          <div>
             <h3 id="free-account-heading" className="text-lg font-semibold text-primary">{accessLabels["free-account"]}</h3>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
               An API key is like a password that lets your terminal use a service. Create it once, then paste it when a command asks. Nothing to install.
             </p>
+          </div>
+          <div className="md:row-span-2">
+            <h4 className="text-sm font-semibold text-foreground">How to get a free API key?</h4>
+            <ol className="mt-2 space-y-2 text-xs leading-5 text-muted-foreground">
+              <li>
+                <span className="font-semibold text-foreground">1. Sign up.</span> Open the key page of <KeyProviderLinks />.
+              </li>
+              <li>
+                <span className="font-semibold text-foreground">2. Create the key.</span> Choose the button to create an API key, then copy it. Keep it to yourself.
+              </li>
+              <li>
+                <span className="font-semibold text-foreground">3. Paste it when asked.</span> Copy a model's chat line, paste it into your terminal, then paste your key when asked.
+                <span className="mt-1 flex flex-wrap gap-x-3">
+                  {keyProviders.map(({ provider }) => (
+                    <Button key={provider} variant="link" size="xs" className="px-0" onClick={() => onShowModels(provider)}>
+                      {provider} models
+                    </Button>
+                  ))}
+                </span>
+              </li>
+            </ol>
           </div>
           {keyedStarters.map(({ modelId, company, hint, api }) => (
             <CommandBlock
@@ -134,9 +160,6 @@ export function StartPanel({
               oneLine
             />
           ))}
-          <p className="text-xs leading-5 text-muted-foreground">
-            Get a key from <KeyProviderLinks />. <a href="#api-key" className={link}>See the three steps</a>.
-          </p>
         </section>
 
         <section aria-labelledby="install-heading" className={cn(column, "border-t md:col-span-2 lg:col-span-1 lg:border-l lg:border-t-0")}>
@@ -170,35 +193,5 @@ export function StartPanel({
         </section>
       </div>
     </div>
-  );
-}
-
-export function ApiKeyGuide({ onShowModels }: { onShowModels: (provider: string) => void }) {
-  return (
-    <section id="api-key" aria-labelledby="api-key-heading" className="mt-4 scroll-mt-6 rounded-lg border bg-card p-4 sm:p-5">
-      <h2 id="api-key-heading" className="text-base font-semibold">
-        <span className="text-primary">{accessLabels["free-account"]}</span>
-        <br />
-        <span className="text-foreground">How to get a free API key</span>
-      </h2>
-      <ol className="mt-3 grid gap-4 text-sm leading-6 text-muted-foreground md:grid-cols-3">
-        <li>
-          <span className="font-semibold text-foreground">1. Sign up.</span> Open the key page of <KeyProviderLinks />.
-        </li>
-        <li>
-          <span className="font-semibold text-foreground">2. Create the key.</span> Choose the button to create an API key, then copy it. Keep it to yourself.
-        </li>
-        <li>
-          <span className="font-semibold text-foreground">3. Paste it when asked.</span> Copy a model's chat line, paste it into your terminal, then paste your key when asked.
-          <span className="mt-1 flex flex-wrap gap-x-4">
-            {keyProviders.map(({ provider }) => (
-              <Button key={provider} variant="link" size="sm" className="h-7 px-0" onClick={() => onShowModels(provider)}>
-                {provider} models
-              </Button>
-            ))}
-          </span>
-        </li>
-      </ol>
-    </section>
   );
 }
