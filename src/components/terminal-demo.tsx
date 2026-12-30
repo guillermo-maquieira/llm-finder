@@ -351,7 +351,7 @@ export function TerminalDemo({ os }: { os: OperatingSystem }) {
   const currentStep = steps[currentIndex];
 
   return (
-    <section aria-label="Step-by-step example" className="mt-8 max-w-5xl overflow-hidden rounded-lg border border-input bg-terminal">
+    <section aria-label="Step-by-step example" className="mx-auto mt-8 max-w-5xl overflow-hidden rounded-lg border border-input bg-terminal">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted px-3 py-2">
         <div className="flex flex-wrap gap-1">
           {scenes.map(({ name }, index) => (
