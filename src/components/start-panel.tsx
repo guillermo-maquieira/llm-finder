@@ -8,7 +8,7 @@ import {
   supportsChat,
   type OperatingSystem,
 } from "@/lib/commands";
-import { installStarters, noInstallStarters, providerModels } from "@/lib/models";
+import { installStarters, noInstallStarters, providerModels, type ApiAccess, type OllamaAccess } from "@/lib/models";
 import { cn } from "@/lib/utils";
 
 const openTerminal: Record<OperatingSystem, string> = {
@@ -22,9 +22,12 @@ const starters = noInstallStarters.flatMap((starter) => {
   return api ? [{ ...starter, api }] : [];
 });
 
-const localStarters = installStarters.flatMap((starter) => {
-  const ollama = providerModels.find((model) => model.id === starter.modelId)?.ollama;
-  return ollama ? [{ ...starter, ollama }] : [];
+type LocalStarter = (typeof installStarters)[number] & ({ api: ApiAccess } | { ollama: OllamaAccess });
+
+const localStarters = installStarters.flatMap((starter): LocalStarter[] => {
+  const model = providerModels.find((entry) => entry.id === starter.modelId);
+  if (model?.api) return [{ ...starter, api: model.api }];
+  return model?.ollama ? [{ ...starter, ollama: model.ollama }] : [];
 });
 
 // Both columns share these rows (intro, six commands, footnote), so their commands line up.
@@ -56,7 +59,7 @@ export function StartPanel({
           <div>
             <h3 id="no-install-heading" className="text-lg font-semibold text-primary">No setup</h3>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              No key, no account. Copy one, paste it, press Enter and type your question. Press Ctrl+C to stop.
+              Nothing to install, no account, no API key. Copy one, paste it, press Enter and type your question. Press Ctrl+C to stop.
             </p>
           </div>
           {starters.map(({ modelId, company, hint, api }) => (
@@ -78,7 +81,8 @@ export function StartPanel({
           <div>
             <h3 id="install-heading" className="text-lg font-semibold text-primary">Install once</h3>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              Runs on your own computer: private, offline and without usage limits. Install Ollama once, then pick any model.
+              One step first: install Ollama to run models privately on your own computer, or{" "}
+              <a href="#api-key" className={link}>get a free API key</a> to use Groq.
             </p>
           </div>
           <CommandBlock
@@ -88,18 +92,18 @@ export function StartPanel({
             command={ollamaInstallCommand(os)}
             oneLine
           />
-          {localStarters.map(({ modelId, company, hint, ollama }) => (
+          {localStarters.map((starter) => (
             <CommandBlock
-              key={modelId}
-              label={company}
-              hint={`${hint}, ${ollama.size}`}
-              icon={<ProviderLogo provider={company} />}
-              command={`ollama run ${ollama.model}`}
+              key={starter.modelId}
+              label={starter.company}
+              hint={"api" in starter ? starter.hint : `${starter.hint}, ${starter.ollama.size}`}
+              icon={<ProviderLogo provider={starter.company} />}
+              command={"api" in starter ? chatCommand(starter.api, os) : `ollama run ${starter.ollama.model}`}
               oneLine
             />
           ))}
           <p className="text-xs leading-5 text-muted-foreground">
-            Each model downloads the first time. Type /bye to stop.
+            Ollama models download the first time; type /bye to stop. Groq asks for your key; press Ctrl+C to stop.
             {os === "linux" && " If Ollama says it isn't running, type ollama serve in another terminal."}
           </p>
         </section>
@@ -116,9 +120,9 @@ const keyProviders = ["Groq", "Google AI Studio", "OpenRouter"].flatMap((provide
 export function ApiKeyGuide({ onShowModels }: { onShowModels: (provider: string) => void }) {
   return (
     <section id="api-key" aria-labelledby="api-key-heading" className="mt-4 scroll-mt-6 rounded-lg border bg-card p-4 sm:p-5">
-      <h2 id="api-key-heading" className="text-base font-semibold">Want more models? Get a free API key</h2>
+      <h2 id="api-key-heading" className="text-base font-semibold">Install once: how to get a free API key</h2>
       <p className="mt-1 text-sm leading-6 text-muted-foreground">
-        An API key is like a password that lets your terminal use a service. You still install nothing.
+        An API key is like a password that lets your terminal use a service. Create it once, then paste it whenever a command asks.
       </p>
       <ol className="mt-4 grid gap-4 text-sm leading-6 text-muted-foreground md:grid-cols-3">
         <li>

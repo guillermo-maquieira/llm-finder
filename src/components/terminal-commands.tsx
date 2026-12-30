@@ -121,6 +121,11 @@ export function ModelCommands({
 }: OsPickerProps & { model: ModelEntry }) {
   const { ollama, api, cli } = model;
   const chat = api !== undefined && supportsChat(api);
+  const apiTitle = !api?.keyEnv
+    ? "No setup"
+    : model.access === "paid"
+      ? "Paid API key"
+      : "Install once (free API key)";
   const singleQuestion = api && (
     <>
       <CommandBlock label="Ask one question" command={apiCommand(api, os)} />
@@ -158,9 +163,9 @@ export function ModelCommands({
         )}
 
         {api && (
-          <section className="min-w-0 space-y-3" aria-label="No setup">
+          <section className="min-w-0 space-y-3" aria-label={apiTitle}>
             <div>
-              <h4 className="text-sm font-semibold">No setup</h4>
+              <h4 className="text-sm font-semibold">{apiTitle}</h4>
               <p className="mt-1 text-sm text-muted-foreground">
                 {api.keyEnv ? (
                   <>
@@ -212,7 +217,7 @@ export function ModelCommands({
                   : `Free and private. ${ollama.size} download; plan for at least that much free memory.`
                 : cli
                   ? "Not needed here. Use the terminal app above."
-                  : `No local Ollama version of ${model.model} is listed here. Use the no-setup option instead.`}
+                  : `No local Ollama version of ${model.model} is listed here. Use the ${api?.keyEnv ? "API key" : "no-setup"} option instead.`}
             </p>
           </div>
           {ollama && ollamaSteps(ollama, os).map((step) => <CommandBlock key={step.label} {...step} />)}

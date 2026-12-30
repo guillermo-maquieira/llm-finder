@@ -58,8 +58,10 @@ describe("terminal commands", () => {
     }
   });
 
-  it("lists as no setup only models that work through an API", () => {
-    expect(providerModels.filter((model) => model.access === "no-install" && !model.api)).toEqual([]);
+  it("lists as no setup exactly the models that need nothing, not even an API key", () => {
+    for (const model of providerModels) {
+      expect(model.access === "no-install", model.id).toBe(Boolean(model.api && !model.api.keyEnv));
+    }
   });
 
   it("recognises the visitor's system", () => {
@@ -69,10 +71,11 @@ describe("terminal commands", () => {
   });
 });
 
-it("suggests a local model for every use case, lined up with the no-setup column", () => {
+it("suggests an install-once model for every use case and one with an API key, lined up with the no-setup column", () => {
   const suggested = installStarters.map((starter) => providerModels.find((model) => model.id === starter.modelId));
-  expect(suggested.every((model) => model?.ollama)).toBe(true);
-  for (const useCase of useCases) expect(suggested.some((model) => model?.bestFor.includes(useCase)), useCase).toBe(true);
+  expect(suggested.every((model) => model?.access === "install")).toBe(true);
+  expect(suggested.some((model) => model?.api?.keyEnv)).toBe(true);
+  for (const useCase of useCases) expect(suggested.some((model) => !model?.api && model?.bestFor.includes(useCase)), useCase).toBe(true);
   // One extra row installs Ollama.
   expect(installStarters.length + 1).toBe(noInstallStarters.length);
 });

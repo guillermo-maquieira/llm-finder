@@ -1,96 +1,314 @@
 import { Pause, Play } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { ProviderLogo } from "@/components/provider-logo";
 import { Button } from "@/components/ui/button";
-import type { OperatingSystem } from "@/lib/commands";
+import { ollamaInstallCommand, type OperatingSystem } from "@/lib/commands";
 import { cn } from "@/lib/utils";
 
 interface Line {
-  /** "paste" appears at once, "type" is typed letter by letter, "answer" comes after a pause. */
-  kind: "paste" | "type" | "answer";
+  /** "paste" appears at once, "type" letter by letter, "output" quickly, "answer" after a pause. */
+  kind: "paste" | "type" | "output" | "answer";
   prompt?: string;
   text: string;
 }
 
+/** A simplified drawing of what the visitor sees outside the terminal. */
+interface Picture {
+  title: string;
+  company?: string;
+  rows: string[];
+  button: string;
+}
+
+type Step = { title: string } & ({ picture: Picture } | { lines: Line[] });
+
+interface Scene {
+  name: string;
+  note: string;
+  /** Every scene has six steps, so the page doesn't move when they change. */
+  steps: Step[];
+}
+
 const TICK_MS = 45;
 const HOLD_TICKS = 90;
+const PICTURE_TICKS = 65;
 
-/** Real sessions, recorded on 30 December 2026. Only the long pasted command is shortened. */
-function scenesFor(os: OperatingSystem): { name: string; lines: Line[] }[] {
-  const shell = os === "windows" ? "PS>" : "$";
+const openTerminal: Record<OperatingSystem, Picture> = {
+  macos: { title: "Press Cmd+Space", rows: ["Terminal"], button: "Press Enter" },
+  linux: { title: "Open your apps, or press Ctrl+Alt+T", rows: ["Terminal"], button: "Open" },
+  windows: { title: "Press the Windows key", rows: ["PowerShell"], button: "Press Enter" },
+};
+
+/** The messages Ollama's own installer prints on each system. */
+const installerOutput: Record<OperatingSystem, string[]> = {
+  macos: [
+    ">>> Downloading Ollama for macOS...",
+    ">>> Installing Ollama to /Applications...",
+    ">>> Starting Ollama...",
+    ">>> Install complete. You can now run 'ollama'.",
+  ],
+  linux: [
+    ">>> Installing ollama to /usr/local",
+    ">>> Creating ollama systemd service...",
+    ">>> The Ollama API is now available at 127.0.0.1:11434.",
+    '>>> Install complete. Run "ollama" from the command line.',
+  ],
+  windows: [
+    ">>> Downloading Ollama for Windows...",
+    ">>> Installing Ollama...",
+    ">>> Install complete. Run 'ollama' from the command line.",
+  ],
+};
+
+/** Conversations recorded on 30 December 2026. Long commands and downloads are shortened. */
+function scenesFor(os: OperatingSystem): Scene[] {
+  const windows = os === "windows";
+  const shell = windows ? "PS>" : "$";
+  const terminal = windows ? "PowerShell" : "Terminal";
+  const stop: Line[] = [
+    { kind: "paste", prompt: "You:", text: "^C" },
+    { kind: "output", prompt: shell, text: "" },
+  ];
+
   return [
     {
       name: "No setup",
-      lines: [
+      note: "A real conversation with Kilo Gateway. No installation, no account, no key.",
+      steps: [
+        { title: `Open ${terminal}`, picture: openTerminal[os] },
         {
-          kind: "paste",
-          prompt: shell,
-          text: os === "windows" ? '$h=@(); while($true){$q=Read-Host "`nYou"; …' : "h=''; while printf '\\nYou: ' && IFS= read -r q; do …",
+          title: "Copy a line from this page",
+          picture: {
+            title: `Try it now in ${terminal}`,
+            company: "Kilo Gateway",
+            rows: ["Kilo Gateway", "Best first try: picks a free model for you"],
+            button: "Copied",
+          },
         },
-        { kind: "type", prompt: "You:", text: 'My name is "Ana". Give me a name for my cat, in one short sentence.' },
         {
-          kind: "answer",
-          prompt: "AI:",
-          text: 'How about "Whiskers"? A classic and charming name that suits any curious feline.',
+          title: "Paste it and press Enter",
+          lines: [
+            {
+              kind: "paste",
+              prompt: shell,
+              text: windows ? '$h=@(); while($true){$q=Read-Host "`nYou"; …' : "h=''; while printf '\\nYou: ' && IFS= read -r q; do …",
+            },
+          ],
         },
-        { kind: "type", prompt: "You:", text: "What is my name?" },
-        { kind: "answer", prompt: "AI:", text: "Your name is Ana." },
+        {
+          title: "Type your question",
+          lines: [
+            { kind: "type", prompt: "You:", text: "I have eggs, rice and tomatoes. What can I cook? One short sentence." },
+            { kind: "answer", prompt: "AI:", text: "Make tomato and egg fried rice." },
+          ],
+        },
+        {
+          title: "Keep asking, it remembers",
+          lines: [
+            { kind: "type", prompt: "You:", text: "How long does it take? One short sentence." },
+            { kind: "answer", prompt: "AI:", text: "It takes about 15 to 20 minutes." },
+          ],
+        },
+        { title: "Press Ctrl+C to stop", lines: stop },
       ],
     },
     {
-      name: "Install once",
-      lines: [
-        { kind: "type", prompt: shell, text: 'ollama run llama3.2 "Give me a name for my cat. One short sentence."' },
+      name: "Install once: free key",
+      note: "The key and the website drawings are examples. The answer is real, from the same open model (GPT-OSS 120B) on another service.",
+      steps: [
         {
-          kind: "answer",
-          text: "Your cat's name could be Luna, a celestial and mysterious name that fits a feline's nocturnal nature.",
+          title: "Sign up on Groq's website",
+          picture: { title: "console.groq.com/keys", company: "Groq", rows: ["Groq", "Create a free account"], button: "Sign up" },
         },
         {
-          kind: "type",
-          prompt: shell,
-          text: 'ollama run llama3.2 "How do I list files in a folder from the terminal? One short sentence."',
+          title: "Create a key and copy it",
+          picture: {
+            title: "console.groq.com/keys",
+            company: "Groq",
+            rows: ["Your new API key", "gsk_example_1234"],
+            button: "Copy",
+          },
+        },
+        { title: `Open ${terminal}`, picture: openTerminal[os] },
+        {
+          title: "Paste the Groq line from here",
+          lines: [
+            {
+              kind: "paste",
+              prompt: shell,
+              text: windows
+                ? '$env:GROQ_API_KEY=Read-Host "Paste your API key, then press Enter"; …'
+                : "printf 'Paste your API key, then press Enter: '; read -r GROQ_API_KEY; …",
+            },
+          ],
         },
         {
-          kind: "answer",
-          text: "You can list files in a folder from the terminal using the `ls` command, followed by the name of the folder.",
+          title: "Paste your key when asked",
+          lines: [{ kind: "paste", prompt: "Paste your API key, then press Enter:", text: "gsk_example_1234" }],
+        },
+        {
+          title: "Ask, then Ctrl+C to stop",
+          lines: [
+            { kind: "type", prompt: "You:", text: "Explain what an API key is, in one short sentence." },
+            {
+              kind: "answer",
+              prompt: "AI:",
+              text: "An API key is a unique identifier that a client includes with its requests to authenticate and authorize access to a service’s API.",
+            },
+            ...stop,
+          ],
+        },
+      ],
+    },
+    {
+      name: "Install once: Ollama",
+      note: "A real conversation with Llama 3.2. While installing, your computer may ask for its password; nothing shows as you type it.",
+      steps: [
+        { title: `Open ${terminal}`, picture: openTerminal[os] },
+        {
+          title: "Copy the Ollama line",
+          picture: {
+            title: `Try it now in ${terminal}`,
+            company: "Ollama",
+            rows: ["Ollama", "Do this first, only once"],
+            button: "Copied",
+          },
+        },
+        {
+          title: "Paste it and let it install",
+          lines: [
+            { kind: "paste", prompt: shell, text: ollamaInstallCommand(os) },
+            ...installerOutput[os].map((text): Line => ({ kind: "output", text })),
+          ],
+        },
+        {
+          title: "Start a model (2 GB, once)",
+          lines: [
+            { kind: "paste", prompt: shell, text: "ollama run llama3.2" },
+            { kind: "output", text: "pulling manifest" },
+            { kind: "output", text: "pulling dde5aa3fc5ff: 100% 2.0 GB" },
+            { kind: "output", text: "success" },
+          ],
+        },
+        {
+          title: "Type your questions",
+          lines: [
+            { kind: "type", prompt: ">>>", text: "I have eggs, rice and tomatoes. What can I cook? One short sentence." },
+            { kind: "answer", text: "You can make a simple Fried Rice with Tomatoes and scrambled eggs." },
+            { kind: "type", prompt: ">>>", text: "How long does it take? One short sentence." },
+            {
+              kind: "answer",
+              text: "It takes approximately 15-20 minutes to prepare and cook fried rice with eggs and tomatoes.",
+            },
+          ],
+        },
+        {
+          title: "Type /bye to stop",
+          lines: [
+            { kind: "type", prompt: ">>>", text: "/bye" },
+            { kind: "output", prompt: shell, text: "" },
+          ],
         },
       ],
     },
   ];
 }
 
-function duration(line: Line) {
-  if (line.kind === "type") return line.text.length + 12;
-  return line.kind === "paste" ? 24 : 30;
+function lineDuration(line: Line) {
+  switch (line.kind) {
+    case "type":
+      return line.text.length + 12;
+    case "paste":
+      return 30;
+    case "output":
+      return 14;
+    default:
+      return 34;
+  }
+}
+
+function stepDuration(step: Step) {
+  return "picture" in step ? PICTURE_TICKS : step.lines.reduce((sum, line) => sum + lineDuration(line), 0);
 }
 
 /** How much of a line is visible: null before it starts. */
 function visibleText(line: Line, elapsed: number): string | null {
   if (elapsed < 0) return null;
-  if (line.kind === "type") return line.text.slice(0, elapsed);
-  if (line.kind === "paste") return elapsed >= 12 ? line.text : "";
-  return elapsed >= 18 ? line.text : null;
+  switch (line.kind) {
+    case "type":
+      return line.text.slice(0, elapsed);
+    case "paste":
+      return elapsed >= 12 ? line.text : "";
+    case "output":
+      return elapsed >= 4 ? line.text : null;
+    default:
+      return elapsed >= 18 ? line.text : null;
+  }
 }
 
-function Screen({ lines, tick, className }: { lines: Line[]; tick: number; className?: string }) {
+function stepStart(steps: Step[], index: number) {
+  return steps.slice(0, index).reduce((sum, step) => sum + stepDuration(step), 0);
+}
+
+function PictureScreen({ picture }: { picture: Picture }) {
+  const [heading, ...rest] = picture.rows;
+  return (
+    <div className="flex h-full items-center justify-center p-4 sm:p-6">
+      <div className="w-full max-w-sm overflow-hidden rounded-lg border border-input bg-card">
+        <p className="border-b bg-muted px-4 py-2 text-xs text-muted-foreground">{picture.title}</p>
+        <div className="flex items-center gap-3 p-4">
+          {picture.company && <ProviderLogo provider={picture.company} />}
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold">{heading}</p>
+            {rest.map((row) => (
+              <p key={row} className="text-xs leading-5 text-muted-foreground">{row}</p>
+            ))}
+          </div>
+          <span className="shrink-0 rounded-md bg-primary px-2.5 py-1.5 text-xs font-semibold text-primary-foreground">
+            {picture.button}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Scrolls like a real terminal: the newest line stays in view. */
+function TerminalScreen({ steps, tick }: { steps: Step[]; tick: number }) {
   let start = 0;
-  const visible = lines.flatMap((line) => {
-    const text = visibleText(line, tick - start);
-    start += duration(line);
-    return text === null ? [] : [{ line, text }];
-  });
+  const visible: { line: Line; text: string }[] = [];
+  for (const step of steps) {
+    if ("picture" in step) {
+      start += PICTURE_TICKS;
+      continue;
+    }
+    for (const line of step.lines) {
+      const text = visibleText(line, tick - start);
+      start += lineDuration(line);
+      if (text !== null) visible.push({ line, text });
+    }
+  }
 
   return (
-    <div className={cn("space-y-2 p-4 text-xs leading-6 sm:p-5 sm:text-sm", className)} aria-hidden="true">
-      {visible.map(({ line, text }, index) => (
-        <p key={index} className={cn("[overflow-wrap:anywhere]", line.kind === "answer" ? "text-foreground" : "text-terminal-foreground")}>
-          {line.prompt && <span className="mr-2 font-semibold text-muted-foreground">{line.prompt}</span>}
-          {text}
-          {index === visible.length - 1 && (
-            <span className="ml-1 inline-block h-[1em] w-[0.55em] animate-cursor bg-primary align-text-bottom motion-reduce:animate-none" />
-          )}
-        </p>
-      ))}
+    <div tabIndex={-1} className="flex h-full flex-col-reverse overflow-y-auto p-4 text-xs leading-6 [scrollbar-width:thin] sm:p-5 sm:text-sm">
+      <div className="mb-auto space-y-1.5">
+        {visible.map(({ line, text }, index) => (
+          <p
+            key={index}
+            className={cn(
+              "[overflow-wrap:anywhere]",
+              line.kind === "answer" ? "text-foreground" : line.kind === "output" ? "text-muted-foreground" : "text-terminal-foreground",
+            )}
+          >
+            {line.prompt && <span className="mr-2 font-semibold text-muted-foreground">{line.prompt}</span>}
+            {text}
+            {index === visible.length - 1 && (
+              <span className="ml-1 inline-block h-[1em] w-[0.55em] animate-cursor bg-primary align-text-bottom motion-reduce:animate-none" />
+            )}
+          </p>
+        ))}
+      </div>
     </div>
   );
 }
@@ -103,7 +321,8 @@ export function TerminalDemo({ os }: { os: OperatingSystem }) {
   const [playing, setPlaying] = useState(false);
 
   const scene = scenes[sceneIndex] ?? scenes[0];
-  const total = scene?.lines.reduce((sum, line) => sum + duration(line), 0) ?? 0;
+  const steps = scene?.steps ?? [];
+  const total = stepStart(steps, steps.length);
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -126,8 +345,11 @@ export function TerminalDemo({ os }: { os: OperatingSystem }) {
 
   if (!scene) return null;
 
+  const currentIndex = steps.reduce((found, _, index) => (tick >= stepStart(steps, index) ? index : found), 0);
+  const currentStep = steps[currentIndex];
+
   return (
-    <section aria-label="Example terminal session" className="mt-8 max-w-4xl overflow-hidden rounded-lg border border-input bg-terminal">
+    <section aria-label="Step-by-step example" className="mt-8 max-w-5xl overflow-hidden rounded-lg border border-input bg-terminal">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted px-3 py-2">
         <div className="flex flex-wrap gap-1">
           {scenes.map(({ name }, index) => (
@@ -159,18 +381,51 @@ export function TerminalDemo({ os }: { os: OperatingSystem }) {
           {playing ? "Pause demo" : "Play demo"}
         </Button>
       </div>
-      <div className="sr-only">
-        {scene.lines.map((line, index) => (
-          <p key={index}>{line.prompt} {line.text}</p>
-        ))}
+
+      <div className="grid md:grid-cols-[18rem_minmax(0,1fr)]">
+        <ol aria-label={`Steps: ${scene.name}`} className="border-b p-2 md:border-b-0 md:border-r md:p-3">
+          {steps.map((step, index) => (
+            <li key={step.title}>
+              <button
+                type="button"
+                aria-current={index === currentIndex ? "step" : undefined}
+                className={cn(
+                  "flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left text-xs leading-5 hover:text-primary md:py-3",
+                  index === currentIndex ? "bg-accent font-semibold text-accent-foreground" : "text-muted-foreground",
+                )}
+                onClick={() => {
+                  const start = stepStart(steps, index);
+                  setTick(playing ? start : start + stepDuration(step) - 1);
+                }}
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "grid size-5 shrink-0 place-items-center rounded-sm border text-[11px]",
+                    index <= currentIndex && "border-primary text-primary",
+                  )}
+                >
+                  {index + 1}
+                </span>
+                {step.title}
+              </button>
+              <div className="sr-only">
+                {"picture" in step
+                  ? [step.picture.title, ...step.picture.rows, step.picture.button].join(". ")
+                  : step.lines.map((line, lineIndex) => <p key={lineIndex}>{line.prompt} {line.text}</p>)}
+              </div>
+            </li>
+          ))}
+        </ol>
+        <div aria-hidden="true" className="h-80 min-w-0">
+          {currentStep && "picture" in currentStep ? (
+            <PictureScreen picture={currentStep.picture} />
+          ) : (
+            <TerminalScreen steps={steps} tick={tick} />
+          )}
+        </div>
       </div>
-      {/* Hidden full copies keep the window the same height while lines appear. */}
-      <div className="grid *:col-start-1 *:row-start-1">
-        {scenes.map(({ name, lines }) => (
-          <Screen key={name} lines={lines} tick={Infinity} className="invisible" />
-        ))}
-        <Screen lines={scene.lines} tick={tick} />
-      </div>
+      <p className="min-h-20 border-t px-4 py-2 text-xs leading-5 text-muted-foreground sm:min-h-14">{scene.note}</p>
     </section>
   );
 }

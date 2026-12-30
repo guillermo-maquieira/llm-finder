@@ -63,7 +63,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Compare free AI models and limits, then chat with them from your terminal. Many need no key and no setup.",
+          "Compare free AI models and limits, then chat with them from your terminal. Several need no key and no setup.",
       },
       { property: "og:title", content: "Free LLM Finder" },
       {
