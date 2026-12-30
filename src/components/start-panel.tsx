@@ -177,9 +177,9 @@ export function ApiKeyGuide({ onShowModels }: { onShowModels: (provider: string)
   return (
     <section id="api-key" aria-labelledby="api-key-heading" className="mt-4 scroll-mt-6 rounded-lg border bg-card p-4 sm:p-5">
       <h2 id="api-key-heading" className="text-base font-semibold">
-        {accessLabels["free-account"]}
+        <span className="text-primary">{accessLabels["free-account"]}</span>
         <br />
-        How to get a free API key
+        <span className="text-foreground">How to get a free API key</span>
       </h2>
       <ol className="mt-3 grid gap-4 text-sm leading-6 text-muted-foreground md:grid-cols-3">
         <li>
