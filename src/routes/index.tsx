@@ -59,13 +59,13 @@ export const Route = createFileRoute("/")({
   validateSearch: modelSearchSchema,
   head: () => ({
     meta: [
-      { title: "Free LLM Finder — Compare free AI models" },
+      { title: "LLM Finder — Compare free AI models" },
       {
         name: "description",
         content:
           "Compare free AI models and limits, then chat with them from your terminal. Several need no key and no setup.",
       },
-      { property: "og:title", content: "Free LLM Finder" },
+      { property: "og:title", content: "LLM Finder" },
       {
         property: "og:description",
         content: "Find and compare free AI models for chat, coding, long context, and speed.",
@@ -249,11 +249,13 @@ function Index() {
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b">
-        <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
-          <span className="text-sm font-bold text-primary sm:text-base">Free LLM Finder</span>
-          <nav aria-label="Page sections" className="flex gap-4 text-xs text-muted-foreground sm:gap-6 sm:text-sm">
-            <a href="#models" className="hover:text-primary">Models</a>
-            <a href="#guide" className="hover:text-primary">What it all means</a>
+        <div className="mx-auto flex max-w-[1440px] flex-col gap-3 px-4 py-4 sm:px-6 lg:h-14 lg:flex-row lg:items-center lg:justify-between lg:gap-4 lg:px-10 lg:py-0">
+          <span className="shrink-0 text-sm font-bold text-primary sm:text-base">LLM Finder</span>
+          <nav aria-label="Page sections" className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted-foreground sm:gap-x-5 sm:text-sm lg:gap-x-6">
+            <a href="#terminal" className="shrink-0 whitespace-nowrap hover:text-primary">Try it now in {os === "windows" ? "PowerShell" : "Terminal"}</a>
+            <a href="#models" className="shrink-0 whitespace-nowrap hover:text-primary">Choose your model</a>
+            <a href="#directory" className="shrink-0 whitespace-nowrap hover:text-primary">Matching models</a>
+            <a href="#guide" className="shrink-0 whitespace-nowrap hover:text-primary">What every option means</a>
           </nav>
         </div>
       </header>
@@ -360,7 +362,7 @@ function Index() {
           <SelectedOptions provider={search.provider} access={access} useCase={search.useCase} />
         </section>
 
-        <section aria-labelledby="directory-heading" className="mt-8">
+        <section id="directory" aria-labelledby="directory-heading" className="mt-8 scroll-mt-6">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
             <h2 id="directory-heading" className="text-base font-semibold">Matching models</h2>
             <p className="text-sm text-muted-foreground" aria-live="polite">
@@ -488,7 +490,7 @@ function Index() {
 
       <footer className="border-t border-border/80">
         <div className="mx-auto flex max-w-[1440px] flex-col gap-1 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-10">
-          <p>Free LLM Finder</p>
+          <p>LLM Finder</p>
           <p>Made for quick comparisons, not production guarantees.</p>
         </div>
       </footer>

@@ -78,10 +78,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Free LLM Finder" },
+      { title: "LLM Finder" },
       { name: "description", content: "Compare free AI models, API access, limits, and best use cases." },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Free LLM Finder" },
+      { property: "og:title", content: "LLM Finder" },
       { property: "og:description", content: "Find and compare free AI models for chat, coding, long context, and speed." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

@@ -85,7 +85,7 @@ export function StartPanel({
   onShowModels: (provider: string) => void;
 }) {
   return (
-    <div role="group" aria-labelledby="terminal-heading" className="mt-8 overflow-hidden rounded-lg border border-input bg-card">
+    <div id="terminal" role="group" aria-labelledby="terminal-heading" className="mt-8 scroll-mt-6 overflow-hidden rounded-lg border border-input bg-card">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted px-4 py-3 sm:px-5">
         <div>
           <h2 id="terminal-heading" className="text-sm font-semibold">

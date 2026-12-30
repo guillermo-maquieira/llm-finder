@@ -7,3 +7,4 @@
 - [x] Move the API key steps into the Free account column and remove the separate section
 - [x] Move the API key steps below the copy-paste lines in the Free account column
 - [x] Center the terminal demo window horizontally on the page
+- [x] Rename the site to LLM Finder and link the navbar to every main section
